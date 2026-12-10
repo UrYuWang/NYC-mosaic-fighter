@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NYC Mosaic Fighter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="top-bar">
+      <h1>NYC Mosaic Fighter</h1>
+      <p class="tagline">Tile-by-tile brawls under the city</p>
+    </header>
+    <canvas id="game" width="960" height="540" aria-label="NYC Mosaic Fighter game canvas"></canvas>
+    <aside id="hud" class="hud" hidden>
+      <div class="fighter-hud left">
+        <div class="name" id="p1-name">P1</div>
+        <div class="bar"><div class="fill" id="p1-hp"></div></div>
+      </div>
+      <div class="round-tag" id="round-tag">FIGHT</div>
+      <div class="fighter-hud right">
+        <div class="name" id="p2-name">P2</div>
+        <div class="bar"><div class="fill" id="p2-hp"></div></div>
+      </div>
+    </aside>
+    <footer class="help" id="help">
+      <span>P1: A/D move · W jump · F light · G heavy · H special</span>
+      <span>P2: ←/→ move · ↑ jump · J light · K heavy · L special</span>
+    </footer>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
