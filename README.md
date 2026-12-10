@@ -1,16 +1,16 @@
 # NYC Mosaic Fighter
 
-Browser 2D street fighter with a mosaic-tile aesthetic, set in a New York City subway station.
+2D mosaic-tile street fighter set in a New York City subway station.
 
-## Play
+Play in the browser: character select, prop-based attacks, health bars, and KO — 1P vs AI or local 2P.
 
-Open `index.html` via any static file server (ES modules require http):
+## Run locally
 
 ```bash
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Then visit `http://127.0.0.1:8080`.
+Open `http://127.0.0.1:8080`.
 
 ## Controls
 
@@ -22,7 +22,7 @@ Then visit `http://127.0.0.1:8080`.
 | Heavy | G | K |
 | Special | H | L |
 
-Title: press **1** for vs AI, **2** for local 2P, or click the menu. Character select: move + F/Enter to lock.
+Title: **1** = vs AI, **2** = local 2P (or click). Select: move + **F/Enter** to lock.
 
 ## Roster
 
@@ -32,3 +32,7 @@ Title: press **1** for vs AI, **2** for local 2P, or click the menu. Character s
 - **Tunnel Tunes** — trumpet
 - **Scoop Rivera** — newspaper
 - **Raincoat Rita** — umbrella
+
+## Tech
+
+Plain HTML Canvas + ES modules. No build step.
