@@ -1,37 +1,65 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NYC Mosaic Fighter</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a12">
+  <title>NYC Mosaic Fighter · 夜班归途</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <div id="app">
-    <header class="top-bar">
-      <h1>NYC Mosaic Fighter</h1>
-      <p class="tagline">Tile-by-tile brawls under the city</p>
+  <main id="app">
+    <header>
+      <h1><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <path fill-rule="evenodd" d="M6 1h12v1h3v2h1v13h-2v2h-2v1h2v2h1v1h-4v-1H7v1H3v-1h1v-2h2v-1H4v-2H2V4h1V2h3zM9 3v1h6V3zM5 6v6h6V6zm8 0v6h6V6zM5 14v2h3v-2zm11 0v2h3v-2zM9 19v1h6v-1z"/>
+      </svg>NYC <span>ARCADE</span></h1>
+      <nav aria-label="游戏设置">
+        <button id="pause" hidden title="暂停" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="5"/></svg></button>
+        <button id="help"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 2-2 3-4 2l-3-3H9l-3 3c-2 1-4 0-4-2l1-6c1-4 2-6 5-6Z"/><path d="M6 10h5M8.5 7.5v5M15 11h1m1-3h1"/></svg>操作说明</button>
+        <button id="sound" title="关闭音效" aria-label="音效" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+        <button id="expand" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      </nav>
     </header>
-    <canvas id="game" width="960" height="540" aria-label="NYC Mosaic Fighter game canvas"></canvas>
-    <aside id="hud" class="hud" hidden>
-      <div class="fighter-hud left">
-        <div class="name" id="p1-name">P1</div>
-        <div class="bar"><div class="fill" id="p1-hp"></div></div>
+    <section id="screen">
+      <canvas id="game" width="1440" height="810" tabindex="0" aria-label="NYC Mosaic Fighter。方向键选择，回车确认，Esc 返回。"></canvas>
+      <div id="touch" hidden>
+        <div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button><button data-key="KeyW">跳</button></div>
+        <div><button data-key="KeyS">挡</button><button data-key="KeyF">轻</button><button data-key="KeyG">重</button><button data-key="KeyH">技</button></div>
       </div>
-      <div class="round-tag" id="round-tag">FIGHT</div>
-      <div class="fighter-hud right">
-        <div class="name" id="p2-name">P2</div>
-        <div class="bar"><div class="fill" id="p2-hp"></div></div>
-      </div>
-    </aside>
-    <footer class="help" id="help">
-      <span>P1: A/D move · W jump · F light · G heavy · H special</span>
-      <span>P2: ←/→ move · ↑ jump · J light · K heavy · L special</span>
+    </section>
+    <footer>
+      <div id="keys"></div>
+      <div class="station"><b>D</b> Fort Hamilton Pkwy</div>
     </footer>
-  </div>
-  <script type="module" src="js/main.js"></script>
+    <div class="sr" id="status" aria-live="polite"></div>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <button id="close" aria-label="关闭">×</button>
+      <h2 id="guide-title">操作说明</h2>
+      <table>
+        <thead><tr><th>动作</th><th>玩家 1</th><th>玩家 2</th></tr></thead>
+        <tbody>
+          <tr><td>左右移动</td><td>A / D</td><td>← / →</td></tr>
+          <tr><td>跳跃 / 格挡</td><td>W / S</td><td>↑ / ↓</td></tr>
+          <tr><td>轻击 / 重击</td><td>F / G</td><td>J / K</td></tr>
+          <tr><td>特殊技</td><td>H</td><td>L</td></tr>
+        </tbody>
+      </table>
+      <p>方向键或 A / D 选择，回车确认。按 Esc 暂停或返回。双人对战需共用键盘。</p>
+      <h3>夜班归途</h3>
+      <p>在车厢内坚持 15 秒。红色叹号亮起时，适时格挡能弹开对手。持续格挡约 1.6 秒会失效。黄色细条充满后可释放特殊技。</p>
+      <p>到站后自动下车。沿站台向右跑进绿色出口。扮演热心乘客时，留在 Jacky 附近挡住追击，护送他离站。</p>
+      <small>取材于 2026 年 11 月 25 日纽约 D 线 Jacky Liang 案的公开报道。三名涉案者均为未成年人，相关指控尚待审理。游戏中的动作和结局为改编。</small>
+    </dialog>
+  </main>
+  <script src="js/fighters.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/mosaic.js"></script>
+  <script src="js/scenery.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/train.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

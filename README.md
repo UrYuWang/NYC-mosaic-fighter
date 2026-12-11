@@ -1,38 +1,45 @@
-# NYC Mosaic Fighter
+# NYC Mosaic Fighter · 夜班归途
 
-2D mosaic-tile street fighter set in a New York City subway station.
+在浏览器中打开 `index.html` 即可游玩。请保留同一目录下的 `css/` 和 `js/`。无需安装依赖、构建或联网。
 
-Play in the browser: character select, prop-based attacks, health bars, and KO — 1P vs AI or local 2P.
+也可以在项目根目录运行 `python3 -m http.server 8080 --bind 127.0.0.1`，然后打开 [本地游戏](http://127.0.0.1:8080/)。
 
-## Run locally
+## 夜班归途
 
-```bash
-python3 -m http.server 8080 --bind 127.0.0.1
-```
+- **Jacky Liang** 在行驶的 D 线车厢内坚持 15 秒，到站后向右跑进绿色出口。
+- **热心乘客** 从六位乘客中选择一位。车厢内守在 Jacky 身边，下车后跟在他身后，护送他进入出口。两人都要留有体力。
+- 开门时角色自动上下车。站台有 25 秒倒计时，底部绿色进度条跟踪 Jacky 的位置。失败可以从站台重试，重试时双方体力至少恢复到 50。
+- 红色叹号是游戏内的出招预告。格挡时机准确可以弹开对手，持续按住约 1.6 秒后需要松开。黄色细条充满后可以再次解围。
 
-Open `http://127.0.0.1:8080`.
+## 操作
 
-## Controls
+点击、轻触或用方向键选择，回车确认。Esc 暂停或返回。开始时可按回车或轻触画面跳过提示。标题页快捷键 1 为人机，2 为本地双人，3 为夜班归途。
 
-| Action | P1 | P2 |
-|--------|----|----|
-| Move | A / D | ← / → |
-| Jump | W | ↑ |
-| Light | F | J |
-| Heavy | G | K |
-| Special | H | L |
+| 动作 | 玩家 1 | 玩家 2 |
+| --- | --- | --- |
+| 左右移动 | A / D | ← / → |
+| 跳跃 | W | ↑ |
+| 格挡 | S | ↓ |
+| 轻击 | F | J |
+| 重击 | G | K |
+| 解围或对战特殊技 | H | L |
 
-Title: **1** = vs AI, **2** = local 2P (or click). Select: move + **F/Enter** to lock.
+触屏支持单人模式。两人对战共用键盘。对战限时 60 秒，时间到时比较剩余体力。切换窗口时自动暂停。
 
-## Roster
+## 改编范围
 
-- **Hardhat Hank** — wrench
-- **Cart Connie** — hot-dog tongs
-- **Snap Sammy** — camera strap
-- **Tunnel Tunes** — trumpet
-- **Scoop Rivera** — newspaper
-- **Raincoat Rita** — umbrella
+剧情取材于 Jacky Liang 案的公开报道。三名被指控者以匿名马赛克形象出现，站台段保留两名追击者。案件指控不等同于定罪。服饰按公开描述近似绘制。场景布局、人物动作、时间、护航角色和可改变的结局均为游戏改编。游戏不使用监控原片或真人照片。
 
-## Tech
+- [美联社对事件及家属的报道](https://apnews.com/article/f436c9c9b65d2c1e8428286f1fcf9c81)
+- [美联社对三人所涉指控及辩方回应的报道](https://apnews.com/article/0957818169cbb579ef4f7de23dc515ed)
 
-Plain HTML Canvas + ES modules. No build step.
+## 开发与验证
+
+浏览器按 `index.html` 中的顺序加载普通脚本，支持本地文件。Canvas 使用 480 × 270 的逻辑坐标。场景、人物、道具和音效由代码生成。模拟固定为每秒 60 步。
+
+- `js/game.js` 管理玩法、碰撞、护送、关卡切换和重试。
+- `js/fighters.js` 与 `js/ai.js` 维护角色数据和电脑对战。
+- `js/mosaic.js`、`js/scenery.js`、`js/train.js`、`js/sprites.js` 与 `js/render.js` 绘制画面。
+- `js/input.js` 与 `js/main.js` 处理键盘、触控、音效和主循环。
+
+运行 `node tests/game.cjs` 检查七条剧情路线、停车开门、重试、暂停、菜单和对战逻辑。

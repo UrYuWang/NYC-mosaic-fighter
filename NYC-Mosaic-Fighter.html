@@ -1,0 +1,1741 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a12">
+  <title>NYC Mosaic Fighter · 夜班归途</title>
+  <style>
+:root{color-scheme:dark;--gold:#ffcb38;--line:#343444;--text:#f6f4fa}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 46%,#20182e,transparent 79%),#090910;color:var(--text);font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+#app{width:min(1180px,94vw,calc((100svh - 142px)*16/9));margin:18px auto}
+header,footer,nav,h1,button,.station,#keys,#keys span{display:flex;align-items:center}
+header,footer{justify-content:space-between;gap:12px}
+header{padding-bottom:16px}
+h1{margin:0;font:bold clamp(16px,2vw,23px)/1 "Courier New",monospace;letter-spacing:1px;white-space:nowrap}
+h1 svg{width:1.45em;margin-right:11px;color:var(--gold)}
+h1 span{margin-left:.45em;color:var(--gold)}
+nav{gap:9px}
+button{justify-content:center;cursor:pointer;background:#191923;border:1px solid var(--line);height:38px;min-width:39px;color:var(--text);border-radius:7px;font:600 14px Arial,sans-serif}
+button:hover,button:focus-visible{background:#292836;border-color:var(--gold);color:var(--gold)}
+button:active,.pressed{background:var(--gold);color:#13131a}
+button svg{width:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+#help{gap:9px;padding:0 14px}
+#help svg{width:21px}
+#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}
+#screen{position:relative;box-shadow:0 0 0 2px #48425c,0 0 0 5px #14141e,0 18px 70px #0006}
+canvas{width:100%;height:auto;display:block;image-rendering:pixelated;outline:none;touch-action:none}
+footer{padding-top:19px;color:#aaa9bd;font-size:13px}
+#keys{gap:20px;flex-wrap:wrap}
+#keys span{gap:5px;white-space:nowrap}
+kbd{font:600 13px/20px monospace;text-align:center;color:#e6e4f3;border:1px solid #464556;border-bottom-width:2px;background:#201f2b;min-width:24px;border-radius:4px;padding:0 6px}
+.station{gap:8px;font-weight:600;white-space:nowrap}
+.station b{display:grid;place-items:center;border-radius:100%;color:white;background:#f56d1c;width:21px;height:21px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+dialog{width:min(92vw,520px);padding:26px;background:#171725;border:2px solid #514962;color:#edecf9;border-radius:10px;font-size:14px;line-height:1.65}
+dialog::backdrop{background:#040412cf}
+#close{position:absolute;right:19px;top:19px;font-size:22px}
+h2,h3{color:var(--gold);margin:0 0 12px}
+table{border-collapse:collapse;text-align:left;width:100%}
+th,td{padding:6px;border-bottom:1px solid var(--line)}
+td:not(:first-child){font-family:monospace;font-size:15px}
+small{color:#b8b5cd}
+#touch{display:none;justify-content:space-between;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+#touch div{display:flex;gap:5px}
+#touch button{min-width:0;width:clamp(37px,11vw,64px);height:48px;touch-action:none;font-size:17px}
+#app:fullscreen,#app.expanded{margin:0;width:100%;height:100dvh;background:#080810;display:grid;place-items:center}
+#app.expanded{position:fixed;inset:0;z-index:2}
+:is(#app:fullscreen,#app.expanded) #screen{width:min(100vw,177.778dvh)}
+:is(#app:fullscreen,#app.expanded) :is(footer,h1,#help,#sound){display:none}
+:is(#app:fullscreen,#app.expanded) header{position:fixed;bottom:0;right:8px;z-index:1;opacity:.45;padding:4px}
+:is(#app:fullscreen,#app.expanded) header:hover{opacity:1}
+@media(max-width:860px){
+  #app{width:95vw}#keys{gap:9px}.station{display:none}
+  header{padding-bottom:12px}nav{gap:5px}#help{padding:0 8px;gap:4px}
+  button{min-width:32px;height:34px;font-size:12px}
+  footer{font-size:11px}
+}
+@media(pointer:coarse){
+  #touch{display:flex;margin-top:14px}
+  #keys{display:none}
+  body{user-select:none;-webkit-user-select:none}
+}
+@media(max-width:520px){
+  h1{font-size:14px;letter-spacing:0}h1 svg{margin-right:5px}
+  #help svg{display:none}#help{padding:0 6px}
+}
+@media(pointer:coarse) and (orientation:landscape){
+  #app{width:min(94vw,calc((100svh - 130px)*16/9));margin:4px auto}
+  footer{display:none}
+  :is(#app:fullscreen,#app.expanded) #screen{width:min(100vw,calc((100dvh - 66px)*16/9))}
+  :is(#app:fullscreen,#app.expanded) #touch{padding-right:72px}
+}
+
+</style>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <h1><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <path fill-rule="evenodd" d="M6 1h12v1h3v2h1v13h-2v2h-2v1h2v2h1v1h-4v-1H7v1H3v-1h1v-2h2v-1H4v-2H2V4h1V2h3zM9 3v1h6V3zM5 6v6h6V6zm8 0v6h6V6zM5 14v2h3v-2zm11 0v2h3v-2zM9 19v1h6v-1z"/>
+      </svg>NYC <span>ARCADE</span></h1>
+      <nav aria-label="游戏设置">
+        <button id="pause" hidden title="暂停" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="5"/></svg></button>
+        <button id="help"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 2-2 3-4 2l-3-3H9l-3 3c-2 1-4 0-4-2l1-6c1-4 2-6 5-6Z"/><path d="M6 10h5M8.5 7.5v5M15 11h1m1-3h1"/></svg>操作说明</button>
+        <button id="sound" title="关闭音效" aria-label="音效" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+        <button id="expand" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      </nav>
+    </header>
+    <section id="screen">
+      <canvas id="game" width="1440" height="810" tabindex="0" aria-label="NYC Mosaic Fighter。方向键选择，回车确认，Esc 返回。"></canvas>
+      <div id="touch" hidden>
+        <div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button><button data-key="KeyW">跳</button></div>
+        <div><button data-key="KeyS">挡</button><button data-key="KeyF">轻</button><button data-key="KeyG">重</button><button data-key="KeyH">技</button></div>
+      </div>
+    </section>
+    <footer>
+      <div id="keys"></div>
+      <div class="station"><b>D</b> Fort Hamilton Pkwy</div>
+    </footer>
+    <div class="sr" id="status" aria-live="polite"></div>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <button id="close" aria-label="关闭">×</button>
+      <h2 id="guide-title">操作说明</h2>
+      <table>
+        <thead><tr><th>动作</th><th>玩家 1</th><th>玩家 2</th></tr></thead>
+        <tbody>
+          <tr><td>左右移动</td><td>A / D</td><td>← / →</td></tr>
+          <tr><td>跳跃 / 格挡</td><td>W / S</td><td>↑ / ↓</td></tr>
+          <tr><td>轻击 / 重击</td><td>F / G</td><td>J / K</td></tr>
+          <tr><td>特殊技</td><td>H</td><td>L</td></tr>
+        </tbody>
+      </table>
+      <p>方向键或 A / D 选择，回车确认。按 Esc 暂停或返回。双人对战需共用键盘。</p>
+      <h3>夜班归途</h3>
+      <p>在车厢内坚持 15 秒。红色叹号亮起时，适时格挡能弹开对手。持续格挡约 1.6 秒会失效。黄色细条充满后可释放特殊技。</p>
+      <p>到站后自动下车。沿站台向右跑进绿色出口。扮演热心乘客时，留在 Jacky 附近挡住追击，护送他离站。</p>
+      <small>取材于 2026 年 11 月 25 日纽约 D 线 Jacky Liang 案的公开报道。三名涉案者均为未成年人，相关指控尚待审理。游戏中的动作和结局为改编。</small>
+    </dialog>
+  </main>
+  <script>
+/** NYC mosaic fighter roster — props drive every attack. */
+
+const FIGHTERS = [
+  {
+    id: "hank",
+    name: "Hardhat Hank",
+    prop: "饭盒",
+    moves: {
+      light: { name: "Lunch Break", damage: 8, startup: 9, active: 4, recovery: 10, reach: 58, knock: 3.2 },
+      heavy: { name: "Double Stack", damage: 16, startup: 22, active: 6, recovery: 18, reach: 78, knock: 6.5 },
+      special: { name: "Rush Hour", damage: 22, startup: 18, active: 10, recovery: 22, reach: 92, knock: 8, projectile: true },
+    },
+  },
+  {
+    id: "connie",
+    name: "Cart Connie",
+    prop: "帆布袋",
+    moves: {
+      light: { name: "Quick Toss", damage: 7, startup: 12, active: 5, recovery: 9, reach: 62, knock: 2.8 },
+      heavy: { name: "Market Swing", damage: 18, startup: 24, active: 7, recovery: 20, reach: 70, knock: 7.2 },
+      special: { name: "Street Fair", damage: 14, startup: 16, active: 14, recovery: 18, reach: 110, knock: 4.5, projectile: true },
+    },
+  },
+  {
+    id: "sammy",
+    name: "Snap Sammy",
+    prop: "相机",
+    moves: {
+      light: { name: "Strap Slap", damage: 6, startup: 10, active: 4, recovery: 8, reach: 66, knock: 2.4 },
+      heavy: { name: "Lens Bash", damage: 15, startup: 20, active: 5, recovery: 16, reach: 54, knock: 5.8 },
+      special: { name: "Flash Pop", damage: 12, startup: 14, active: 8, recovery: 20, reach: 100, knock: 5, projectile: true },
+    },
+  },
+  {
+    id: "tunes",
+    name: "Tunnel Tunes",
+    prop: "小号",
+    moves: {
+      light: { name: "Mute Jab", damage: 7, startup: 11, active: 4, recovery: 10, reach: 60, knock: 2.6 },
+      heavy: { name: "Brass Blow", damage: 17, startup: 21, active: 6, recovery: 17, reach: 74, knock: 6.8 },
+      special: { name: "Screaming Solo", damage: 20, startup: 20, active: 12, recovery: 24, reach: 120, knock: 7.5, projectile: true },
+    },
+  },
+  {
+    id: "scoop",
+    name: "Scoop Rivera",
+    prop: "手杖",
+    moves: {
+      light: { name: "Tap Step", damage: 6, startup: 9, active: 4, recovery: 8, reach: 77, knock: 2.2 },
+      heavy: { name: "Crosswalk", damage: 14, startup: 18, active: 6, recovery: 15, reach: 92, knock: 5.5 },
+      special: { name: "Green Light", damage: 11, startup: 15, active: 16, recovery: 18, reach: 130, knock: 3.8, projectile: true },
+    },
+  },
+  {
+    id: "rita",
+    name: "Raincoat Rita",
+    prop: "单肩包",
+    moves: {
+      light: { name: "Side Step", damage: 8, startup: 13, active: 4, recovery: 11, reach: 68, knock: 3 },
+      heavy: { name: "Bag Swing", damage: 16, startup: 23, active: 7, recovery: 19, reach: 76, knock: 8.4 },
+      special: { name: "Tailwind", damage: 13, startup: 17, active: 10, recovery: 20, reach: 88, knock: 5.5, projectile: true },
+    },
+  },
+];
+
+</script>
+  <script>
+/** Use the same distance units as the active hit boxes. */
+function thinkAI(self, foe, rng = Math.random) {
+  if(!["idle","walk","jump"].includes(self.state))return {};
+  const dx=foe.x-self.x,dist=Math.abs(dx);
+  const input={left:dx< -33,right:dx>33};
+  if(foe.attack&&dist<58&&rng()<.24)input.guard=true;
+  if(!self.specialCooldown&&dist>88&&dist<210&&rng()<.014)input.special=true;
+  if(dist<self.def.moves.heavy.reach/2+13&&rng()<.038)input.heavy=true;
+  else if(dist<self.def.moves.light.reach/2+11&&rng()<.048)input.light=true;
+  return input;
+}
+
+</script>
+  <script>
+// Draw on an integer grid. Scanline fills keep diagonals and silhouettes crisp.
+const Pixel = (() => {
+  function pen(ctx) {
+    function rect(x,y,w,h,c) {
+      ctx.fillStyle = c;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+    function line(x,y,X,Y,c,size=1) {
+      const n = Math.max(1,Math.ceil(Math.max(Math.abs(X-x),Math.abs(Y-y))));
+      for(let i=0;i<=n;i++) rect(x+(X-x)*i/n,y+(Y-y)*i/n,size,size,c);
+    }
+    function poly(c,...p) {
+      const ys = p.filter((_,i)=>i%2);
+      for(let y=Math.min(...ys);y<Math.max(...ys);y++) {
+        const hits=[];
+        for(let i=0,j=p.length-2;i<p.length;j=i,i+=2) {
+          if((p[i+1]>y)!==(p[j+1]>y)) {
+            hits.push(Math.round(p[i]+(y-p[i+1])*(p[j]-p[i])/(p[j+1]-p[i+1])));
+          }
+        }
+        hits.sort((a,b)=>a-b);
+        for(let i=0;i<hits.length;i+=2) rect(hits[i],y,hits[i+1]-hits[i],1,c);
+      }
+    }
+    function oval(x,y,w,h,c) {
+      for(let i=-h;i<=h;i++){
+        const d=Math.round(Math.sqrt(1-i*i/(h*h))*w);
+        rect(x-d,y+i,2*d+1,1,c);
+      }
+    }
+    return {rect,line,poly,oval};
+  }
+  function layer(w,h,draw) {
+    const canvas=document.createElement("canvas");
+    canvas.width=w;
+    canvas.height=h;
+    const ctx=canvas.getContext("2d");
+    ctx.imageSmoothingEnabled=false;
+    draw(ctx,pen(ctx));
+    return canvas;
+  }
+
+  // Hand-lettered marquees. The bottom row is extruded to make a raised edge.
+  const letters={
+    N:["1100011","1110011","1111011","1101111","1100111","1100011","1100011"],
+    Y:["1100011","1100011","0110110","0111110","0011100","0011100","0011100"],
+    C:["0111110","1100011","1100000","1100000","1100000","1100011","0111110"],
+    M:["1100011","1110111","1111111","1101011","1100011","1100011","1100011"],
+    O:["0111110","1100011","1100011","1100011","1100011","1100011","0111110"],
+    S:["0111111","1100000","1100000","0111110","0000011","0000011","1111110"],
+    A:["0111110","1100011","1100011","1111111","1100011","1100011","1100011"],
+    I:["1111","1111","1111","1111","1111","1111","1111"],
+    F:["1111111","1100000","1100000","1111110","1100000","1100000","1100000"],
+    G:["0111111","1100000","1100000","1101111","1100011","1100011","0111110"],
+    H:["1100011","1100011","1100011","1111111","1100011","1100011","1100011"],
+    T:["11111111","11111111","00111100","00111100","00111100","00111100","00111100"],
+    E:["1111111","1100000","1100000","1111110","1100000","1100000","1111111"],
+    R:["1111110","1100011","1100011","1111110","1101100","1100110","1100011"],
+    " ":["000"]
+  };
+  function logo(ctx,{rect,poly}) {
+    const ink="#0a0a21";
+    function word(text,y,w,h,palette) {
+      const width=[...text].reduce((n,ch)=>n+letters[ch][0].length+1,-1)*w;
+      const bars=[];
+      let left=Math.round(240-width/2);
+      for(const ch of text) {
+        letters[ch].forEach((row,j)=>{
+          const runs=/1+/g; let match; while((match=runs.exec(row))) {
+            for(let k=0;k<h;k++){
+              const v=j*h+k;
+              bars.push([left+match.index*w+Math.round((h*3.5-v)*.22),v,match[0].length*w]);
+            }
+          }
+        });
+        left+=(letters[ch][0].length+1)*w;
+      }
+      for(const [x,v,l] of bars) rect(x-4,y+v-3,l+8,13,ink);
+      for(const [x,v,l] of bars) rect(x-1,y+v,l+2,5,palette[4]);
+      for(const [x,v,l] of bars) rect(x,y+v,l,1,palette[v===0?0:v<h*3.5?1:v<h*5.6?2:3]);
+    }
+    for(const dir of [-1,1]){
+      ctx.save();
+      ctx.translate(240,0); ctx.scale(dir,1);
+      for(let k=0;k<3;k++) {
+        const x=160-k*9, y=61+k*8;
+        poly(ink,107,y-2,x+4,y-2,x-4,y+7,107,y+7);
+        poly(["#ffdb45","#ff9832","#ff5239"][k],111,y,x,y,x-5,y+4,111,y+4);
+      }
+      ctx.restore();
+    }
+    word("NYC MOSAIC",24,3,4,["#ffffff","#fffdf2","#e6e5f5","#bebfe3","#53487a"]);
+    word("FIGHTER",58,5,6,["#fff6a0","#ffdd3b","#ffa421","#ff661c","#bf2932"]);
+  }
+  return {pen,layer,logo};
+})();
+
+</script>
+  <script>
+// Elevated Brooklyn at dusk, drawn once in 480 × 270 logical pixels.
+const Scenery = (() => {
+  const ink="#0b0c23", steel="#302e52", lit="#ae83a7";
+  function random(seed) {
+    return n => {
+      seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+      return Math.floor(n*seed/4294967296);
+    };
+  }
+  function city(ctx,{rect,line,poly,oval}) {
+    const rand=random(831);
+    const stops=[[0,36,28,91],[45,106,57,141],[85,212,81,136],[120,255,132,88],[158,255,198,99]];
+    for(let k=1;k<stops.length;k++){
+      const a=stops[k-1],b=stops[k];
+      for(let y=a[0];y<b[0];y++){
+        const rgb=a.slice(1).map((v,i)=>Math.round(v+(b[i+1]-v)*(y-a[0])/(b[0]-a[0])));
+        rect(0,y,480,1,"rgb("+rgb+")");
+      }
+    }
+    for(let i=0;i<100;i++) rect(rand(480),rand(75),1,1,"#ffd7bc88");
+    for(let i=0;i<30;i++){
+      const x=rand(510)-20,y=28+rand(92),w=12+rand(54);
+      for(let j=0;j<16;j++){
+        const z=rand(w);
+        rect(x+z,y-Math.floor(Math.sin(z/w*Math.PI)*rand(9)),5+rand(23),1+rand(4),"#4b27642e");
+      }
+      rect(x+w/3,y+4,w,1,"#ffad8d88");
+      rect(x+w,y+6,w/2,1,"#ffa08670");
+    }
+    oval(76,113,26,26,"#ffb66f55");
+    oval(76,113,21,21,"#ffda84");
+    oval(76,113,19,19,"#fff2ad");
+    for(let y=114;y<135;y+=4) rect(54,y,44,1,"#ff9967");
+    rect(0,155,480,48,"#654579");
+    for(let layer=0;layer<3;layer++){
+      let x=0;
+      const base=["#a34c76","#553469","#26214c"][layer];
+      while(x<480) {
+        const w=6+rand(14),y=108+layer*19+rand(38);
+        rect(x,y,w,180-y,base);
+        rect(x,y,2,175-y,"#fc888531");
+        if(rand(3)===1) rect(x+3,y-4,w-6,4,base);
+        if(rand(4)===2) rect(x+4,y-10,1,14,base);
+        for(let j=x+2;j<x+w-1;j+=3) for(let i=y+3;i<174;i+=4){
+          if(rand(7)<3) rect(j,i,1+rand(2),2,["#ffa351","#ffe3a0","#ed7594","#9e739c"][rand(4)]);
+        }
+        x+=w+rand(3);
+      }
+    }
+    // Stepped skyscrapers with lit crowns.
+    for(const [x,y] of [[112,86],[346,65],[377,84],[42,103]]) {
+      rect(x-1,y-18,1,24,steel);
+      rect(x-1,y-18,1,1,"#fff0b9");
+      for(let j=0;j<4;j++){
+        rect(x-j*3-2,y+j*7-6,j*6+4,82,steel);
+        rect(x-j*3-2,y+j*7-6,1,15,"#ef8274");
+      }
+      for(let j=-8;j<10;j+=3) for(let k=y+18;k<162;k+=4)
+        rect(x+j,k,1,2,rand(2)?"#f39a72":"#715386");
+      rect(x-3,y,6,6,"#ffd38a");
+      rect(x-5,y+8,10,2,"#ed9882");
+    }
+    // Suspension bridge, stone arches and cables.
+    for(let i=-1;i<=1;i++){
+      const x=32+i*132;
+      for(let j=0;j<=132;j++){
+        const y=93+Math.round(43*Math.sin(j/132*Math.PI));
+        rect(x+j,y,1,2,"#382145");
+        if(j%5===0) rect(x+j,y,1,149-y,"#492450");
+        if(j%10===0) rect(x+j,y-1,1,1,"#ffd989");
+      }
+      rect(x-8,91,16,11,ink);
+      for(let d of [-8,-1,6]){
+        rect(x+d,89,3,99,ink); rect(x+d+2,92,1,55,"#643251");
+        rect(x+d,89,2,1,"#ffac66");
+      }
+      rect(x-9,113,19,3,ink);
+      rect(x-8,133,17,45,ink);
+      rect(x-10,145,21,12,ink);
+    }
+    rect(0,148,360,8,ink);
+    for(let x=0;x<360;x+=6) rect(x,147,2,1,"#ffb860");
+    for(let i=0;i<320;i++) rect(rand(480),174+rand(22),rand(12),1,["#ff965e","#c26478","#f7bd75","#352453"][rand(4)]);
+    rect(0,195,480,23,ink);
+    for(let x=0;x<480;x+=12) rect(x,175,2,26,ink);
+    rect(0,178,480,2,ink);rect(0,184,480,1,ink);
+    // Foreground steel canopy & fluorescent strips.
+    for(const dir of [1,-1]) {
+      ctx.save(); if(dir<0){ctx.translate(480,0);ctx.scale(-1,1)}
+      poly(ink,0,0,127,0,0,50);
+      for(let i=0;i<4;i++)line(0,i*10,110-i*6,-10,"#282245",3);
+      line(0,46,125,0,"#5d3f70",3);
+      line(0,50,132,0,ink,3);
+      line(18,32,72,12,"#ed837d",4);
+      line(18,32,72,12,"#ffefbc",2);
+      line(0,95,75,21,ink,6);line(0,91,72,20,"#413052",2);
+      rect(4,27,12,177,ink);rect(13,44,2,157,"#664269");
+      rect(2,70,16,4,steel);rect(2,179,16,4,steel);
+      for(let y=52;y<195;y+=10)rect(11,y,1,2,lit);
+      ctx.restore();
+    }
+    // Front car and foreshortened cars receding towards the river.
+    for(let i=0;i<9;i++) {
+      const x=275+13*i, y=155-6*i;
+      rect(x,y,15,204-y,ink);
+      rect(x,y+2,13,4,"#eb99a0");
+      rect(x,y+7,12,184-y,"#73567e");
+      rect(x+2,y+11,8,168-y,"#ffb168");
+      rect(x+4,y+11,1,168-y,"#a14b62");
+      line(x,188,x+12,187,"#f77553",2);
+    }
+    poly(ink,374,113,389,94,400,91,467,91,480,101,480,202,374,202);
+    poly("#695985",378,113,391,96,464,96,478,106,478,189,378,189);
+    poly("#b4a0ba",380,111,394,96,464,96,475,103,390,103);
+    rect(386,106,91,59,ink); rect(382,167,96,20,"#9886a5");
+    for(let x of [389,449]){
+      rect(x,115,23,40,"#513659");rect(x+2,117,19,36,"#ff9462");
+      rect(x+2,118,19,6,"#ffcb76");rect(x+5,127,2,27,"#8d4661");
+      rect(x+2,137,19,2,"#612f59");rect(x+4,149,16,5,"#803f59");
+      rect(x,171,20,10,ink);rect(x+2,173,15,6,"#ff953a");
+      rect(x+3,173,13,5,"#fffed0");
+      oval(x+9,175,16,12,"#ffb65d34");
+    }
+    rect(417,108,27,80,"#5d5773");rect(419,110,23,77,ink);
+    rect(420,112,21,74,"#9485a9");rect(422,132,17,24,ink);
+    rect(424,134,13,20,"#e48063");
+    oval(430,120,9,9,"#ff7224");
+    ctx.font="bold 14px Arial";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("D",430,125);
+    for(let i=0;i<3;i++)rect(410,163+i*7,40,2,"#393552");
+    rect(0,199,480,8,ink);rect(0,201,480,1,"#825882");
+    platform(ctx, {rect,line,poly},false);
+  }
+
+  function platform(ctx,{rect,line,poly},indoor) {
+    const rand=random(23);
+    rect(0,206,480,64,ink);
+    for(let i=0;i<7;i++){
+      const y=206+i*6+i*i,w=18+i*7;
+      for(let x=-w+i%2*w/2;x<480;x+=w) {
+        rect(x,y,w-1,6+2*i,["#363451","#353252","#2c2a4b","#282945"][rand(4)]);
+        rect(x,y,w-1,1,"#716080");
+        for(let j=0;j<6;j++)rect(x+rand(w),y+rand(5+2*i),1+rand(6),1,"#14143255");
+      }
+      if(!indoor) for(let j=0;j<30;j++)rect(25+rand(130),y+rand(5+i*2),2+rand(15),1,"#ef7b7c45");
+    }
+    if(!indoor){
+      rect(0,206,480,8,"#ca6328");rect(0,206,480,6,"#ffb635");rect(0,206,480,1,"#ffe485");
+      for(let x=0;x<480;x+=4) {
+        rect(x,208,2,1,"#ac5327");rect(x+2,210,2,1,"#ac5327");
+        if(x%24===0)rect(x,206,1,7,"#754141");
+      }
+    }
+  }
+  const skyline=Pixel.layer(480,270,city);
+  const marquee=Pixel.layer(480,116,Pixel.logo);
+  function title(ctx,t) {
+    ctx.drawImage(skyline,0,0);
+    const {rect}=Pixel.pen(ctx);
+    for(let i=0;i<25;i++){
+      const x=(i*101+t*.01)%480;
+      rect(x,25+(i*71)%176+Math.sin(t/912+i)*4,1+i%2,1,"#ffdb9f");
+    }
+    ctx.drawImage(marquee,0,0);
+  }
+  return {title,skyline,platform};
+})();
+
+</script>
+  <script>
+// Palette ramps run from shadow to rim light. Coordinates are relative to the soles.
+const Sprites = (() => {
+  const ink="#090a20",white="#fff4db", red=["#731940","#b7213c","#f34235","#ff8961"];
+  const blue=["#16172e","#262544","#373960","#62628a"];
+  const black=["#0d0d1d","#191a2b","#282b3e","#474a63"];
+  const gold=["#a73b21","#ed7514","#ffbd1e","#fff274"];
+  const cyan=["#143251","#096086","#0eacc0","#60efdb"];
+  const skin=["#792e32","#c05436","#f69357","#ffd28a"];
+  const brown=["#481e32","#7f3530","#ba5e38","#f1a05d"];
+  const purple=["#371945","#682c83","#a949bc","#ffa1ea"];
+  const green=["#153140","#1b615a","#44a379","#b0f29e"];
+  const orange=["#7b1e30","#d44614","#ff7620","#ffc955"];
+  const coats={hank:orange,connie:red,sammy:cyan,tunes:purple,scoop:green,rita:cyan,
+    jacky:black,red,coat:black,beanie:black};
+  const caps={hank:gold,connie:cyan,sammy:blue,tunes:black,scoop:blue,rita:red,jacky:black,beanie:black};
+  const cache=new Map();
+
+  function accessory(id,pose,brush) {
+    const {rect:r,line:l,poly:p,oval:o}=brush;
+    const active=pose.startsWith("atk"),heavy=pose==="atk-heavy",guard=pose==="guard";
+    const lift=pose==="wind";
+    const x=active?(heavy?46:40):guard?17:lift?12:23;
+    const y=active?-52:guard?-57:lift?-60:-46;
+    if(id==="scoop"){
+      const tip=active?x+13:x+4,base=active?y+1:-4;
+      l(x-1,y-1,tip-1,base,ink,5);
+      l(x,y,tip,base,"#be6431",3);
+      l(x,y,tip,base,"#ffd58a");
+      r(tip-1,base-1,5,4,ink);
+      r(x-7,y-5,12,6,ink);r(x-9,y-3,5,7,ink);
+      r(x-6,y-4,9,3,gold[2]);r(x-7,y-2,3,4,gold[2]);
+    }else if(id==="rita"){
+      const bagX=active||guard?x:lift?-18:-13,bagY=active||guard?y+6:lift?-39:-29;
+      l(7,-56,bagX-5,bagY,ink,4);l(7,-56,bagX-5,bagY,"#ef9158",2);
+      l(active?x-2:8,active?y-2:-56,bagX+7,bagY-4,ink,2);
+      r(bagX-12,bagY-9,25,18,ink);r(bagX-10,bagY-7,21,14,"#884033");
+      r(bagX-10,bagY-7,21,7,"#ee8948");r(bagX-10,bagY-7,20,2,"#ffce74");
+      for(const d of [-6,5]){
+        r(bagX+d,bagY-7,3,12,"#612937");r(bagX+d,bagY-2,3,3,white);
+      }
+    }else if(id==="hank"||id==="connie"){
+      const bag=id==="connie",bx=active||guard?x:-16,by=active||guard?y+3:lift?-41:-29;
+      l(bx-9,by-8,bx,by-18,ink,3);l(bx,by-18,bx+8,by-8,ink,3);
+      r(bx-11,by-9,22,bag?22:16,ink);r(bx-9,by-7,18,bag?18:12,bag?white:"#ca3c33");
+      r(bx-9,by-7,18,4,bag?"#ffa43c":"#fc8151");
+      if(bag){r(bx-5,by-1,10,6,"#277961");r(bx-2,by,4,4,white)}
+      else {r(bx-9,by-4,18,1,ink);r(bx-2,by-5,4,5,white)}
+    }else if(id==="tunes"){
+      r(x-14,y,22,8,ink);r(x-12,y+2,19,4,gold[2]);
+      p(ink,x+3,y+1,x+14,y-6,x+14,y+13,x+3,y+7);
+      p(gold[2],x+3,y+3,x+12,y-3,x+12,y+10,x+3,y+5);
+      r(x+10,y-3,2,14,gold[3]);
+      for(let j=0;j<3;j++)r(x-8+j*4,y-3,2,10,gold[3]);
+    }else if(id==="sammy"&&(active||guard)){
+      r(x-8,y-6,18,13,ink);r(x-6,y-8,5,3,white);
+      o(x+2,y,5,5,blue[3]);o(x+2,y,3,3,ink);r(x+2,y-2,2,2,cyan[3]);
+    }
+  }
+
+  function frame(id,pose,step) {
+    const key=[id,pose,step].join();
+    if(cache.has(key)) return cache.get(key);
+    const pic=Pixel.layer(116,88,(ctx,{rect:r,line:l,poly:p,oval:o})=>{
+      ctx.translate(42,85);
+      const anonymous=["red","coat","beanie"].includes(id);
+      const jacket=coats[id], cap=caps[id], s=["tunes","connie","coat","red","beanie"].includes(id)?brown:skin;
+      const pants=anonymous||id==="jacky"?black:id==="sammy"?orange:blue;
+      const work=id==="hank", scarf=id==="rita", long=scarf||id==="beanie"||id==="connie";
+      const hair=id==="beanie"?orange:blue;
+      const rest=pose==="rest"||pose==="carry",walk=pose==="walk"||pose==="commute"||pose==="alight",jump=pose==="jump",hurt=pose==="hurt";
+      const wind=pose==="wind",block=pose==="guard",strike=pose.startsWith("atk"),heavy=pose==="atk-heavy";
+      const bob=wind||block?5:jump?2:step%2===1?1:0;
+      const lean=hurt?-8:wind?-4:heavy?9:strike?5:0;
+      function leg(dir) {
+        const front=dir>0;
+        const stride=walk?[1,.18,-.7,.2][step]:rest ? 0.45 : 1;
+        const foot=Math.round(dir*(17*stride+(heavy?5:0)));
+        const up=jump?(front?14:6):walk&&step===(front?1:3)?5:0;
+        const k=Math.round(dir*(front?16:11)*stride)+(jump?8:0),y=-20-up+bob;
+        const hip=dir*5;
+        for(const [width,color] of [[15,ink],[11,pants[front?2:1]],[7,pants[1]]]){
+          const b=width>>1;
+          l(hip-b,-34+bob-b,k-b,y-b,color,width);
+          l(k-b,y-b,foot-b,-6-up-b,color,width-1);
+        }
+        l(hip+6,-34+bob,k+5,y-3,pants[front?3:2],2);
+        l(k+4,y,foot+3,-8-up,pants[2],2);
+        l(k-5,y+2,k+2,y+1,pants[0],2);
+        l(k-3,y+4,k+3,y+4,pants[2]);
+        r(foot-7,-10-up,13,9,ink);r(foot-7,-6-up,18,6,ink);
+        const shoe=work?gold:scarf?red:blue;
+        r(foot-5,-9-up,9,6,shoe[1]);r(foot-3,-7-up,8,3,shoe[2]);
+        r(foot+2,-5-up,7,3,shoe[2]);r(foot+4,-5-up,4,1,shoe[3]);
+        r(foot-5,-3-up,14,2,work?"#873725":white);r(foot,-7-up,4,1,ink);
+      }
+      leg(-1);leg(1);
+      ctx.translate(lean,bob);
+      if(long){
+        p(ink,-4,-68,-16,-69,-21,-65,-24,-57,-30,-50,-18,-50,-13,-54,-8,-47,-3,-58);
+        p(hair[1],-6,-65,-16,-66,-19,-61,-22,-55,-26,-52,-18,-53,-13,-59,-10,-54);
+        l(-16,-65,-21,-57,hair[3],2);
+      }
+      function arm(front) {
+        const reach=strike&&(heavy?!front:front);
+        const x=front?9:-9, y=-53;
+        let hx=front?26:6,hy=front?-56:-51,ex=front?19:-14,ey=front?-41:-39;
+        if(rest||pose==="commute"||pose==="alight"||walk&&id==="jacky"){hx=front?15:-13;hy=-33;ex=front?16:-14;ey=-43}
+        if(wind){hx=front?13:-20;hy=front?-60:-41;ex=front?17:-21}
+        if(hurt){hx=front?21:-21;hy=-46;ex=front?14:-15}
+        if(block){hx=front?19:10;hy=front?-66:-60;ex=front?18:1;ey=-47}
+        if(reach){hx=heavy?46:40;hy=heavy?-50:-53;ex=19;ey=hy+1}
+        const cloth=work?s:jacket;
+        for(const [w,c] of [[14,ink],[10,cloth[1]],[6,cloth[2]]]) {
+          const b=w>>1;
+          l(x-b,y-b,ex-b,ey-b,c,w);l(ex-b,ey-b,hx-b,hy-b,c,w);
+        }
+        l(x-4,y-4,ex-4,ey-1,cloth[2],2);
+        l(ex+3,ey-2,hx+3,hy-1,cloth[3],2);
+        r(x-6,y-6,11,10,work?blue[1]:jacket[2]);
+        r(x-5,y-6,8,2,work?blue[3]:jacket[3]);
+        if(work||scarf)r(x-6,y+2,11,2,work?gold[2]:white);
+        const glove=work?gold:scarf?red:s;
+        r(hx-6,hy-5,12,10,ink);r(hx-4,hy-7,9,14,ink);r(hx+5,hy-4,3,8,ink);
+        r(hx-4,hy-4,10,8,glove[1]);r(hx-3,hy-5,8,6,glove[2]);
+        r(hx-2,hy-5,6,2,glove[3]);r(hx+2,hy-2,4,2,glove[3]);
+        r(hx-5,hy,5,4,glove[2]);r(hx,hy,4,1,glove[0]);
+        if(scarf||work)r(hx-5,hy+4,9,2,scarf?white:blue[2]);
+      }
+      arm(true);
+      // Jacket, collar and belt.
+      p(ink,-16,-55,-8,-62,7,-62,16,-55,13,-37,15,-29,-14,-29,-12,-39);
+      p(jacket[1],-14,-54,-7,-60,7,-60,14,-54,10,-39,12,-32,-11,-32,-9,-39);
+      p(jacket[2],-10,-54,-6,-58,10,-56,13,-53,9,-39,2,-37,-6,-42);
+      p(jacket[3],5,-57,12,-54,11,-46,9,-50,6,-48);
+      p(jacket[0],-9,-40,4,-37,10,-40,8,-36,-8,-34);
+      r(-11,-34,23,4,ink);r(2,-34,5,3,work?gold[2]:jacket[3]);
+      if(work) {
+        p(blue[1],-3,-58,9,-58,6,-39,2,-39);
+        for(let d of [-6,10]) l(d,-55,d-2,-36,gold[3],3);
+        r(-10,-40,21,3,gold[3]);
+      } else if(id==="sammy") {
+        l(-6,-58,2,-44,ink,2);l(10,-57,5,-44,ink,2);
+        r(-2,-47,14,10,ink);o(6,-42,4,4,blue[3]);o(6,-42,2,2,ink);
+      } else if(id==="jacky"||id==="coat") {
+        for(let i=0;i<4;i++)r(-9,-53+i*5,20,1,black[0]);
+        l(6,-56,4,-35,black[3]);r(6,-54,2,4,white);
+      } else {
+        l(-2,-55,2,-36,jacket[0],2);l(3,-54,4,-43,white);
+      }
+      r(-5,-66,13,10,ink);r(-3,-64,9,8,s[1]);
+      // Profile and headwear.
+      p(ink,-9,-76,-5,-80,11,-80,16,-74,15,-66,18,-63,15,-62,13,-56,4,-56,-6,-62);
+      p(s[2],-4,-72,13,-72,13,-66,16,-64,13,-64,12,-58,6,-58,-4,-64);
+      p(s[1],-3,-70,8,-70,6,-64,11,-59,5,-59,-4,-64);
+      r(-7,-74,9,10,ink);r(-3,-68,5,6,s[1]);r(-2,-67,2,3,s[3]);
+      if(anonymous){
+        for(let j=0;j<4;j++)for(let i=0;i<4;i++)r(2+i*3,-71+j*3,3,3,["#674048","#482f40","#81514b","#503344"][(i*j+2*j+i)%4]);
+      } else {
+        r(8,-67,6,3,white);r(11,-67,2,3,ink);
+        l(6,-70,13,-68,ink,2);r(10,-61,4,1,ink);
+        if(work||id==="jacky"||id==="tunes"){r(3,-63,3,4,ink);r(5,-60,8,3,ink);r(7,-62,5,1,ink)}
+        if(id==="tunes"||id==="sammy"){r(4,-69,12,5,ink);r(6,-68,5,1,cyan[3])}
+      }
+      if(cap) {
+        p(ink,-10,-68,-10,-76,-5,-82,9,-82,15,-77,16,-72,19,-72,19,-68);
+        p(cap[1],-8,-71,-8,-76,-4,-80,8,-80,13,-76,14,-71);
+        p(cap[2],-4,-72,-4,-78,0,-80,8,-80,13,-76,13,-72);
+        r(1,-79,7,2,cap[3]);r(9,-77,2,4,cap[3]);
+        if(id==="beanie"){r(-9,-73,25,4,cap[2]);l(-5,-69,-10,-51,orange[2],4);l(-7,-65,-12,-55,orange[3],2)}
+        else {r(-10,-73,32,5,ink);r(-8,-72,28,2,cap[2]);r(8,-72,11,1,cap[3])}
+        if(work){r(-1,-82,5,10,cap[1]);r(0,-82,3,9,cap[3]);r(-8,-77,3,4,cap[2])}
+      } else if(id==="red"){
+        p(ink,-14,-54,-13,-75,-6,-82,9,-82,16,-74,16,-70,5,-69,1,-61,5,-56);
+        p(red[2],-12,-56,-11,-74,-6,-80,8,-80,14,-72,4,-72,-2,-63,1,-57);
+        l(-8,-74,-4,-78,red[3],2);l(-9,-67,-3,-61,red[1],3);
+      } else {
+        o(2,-75,13,7,ink);r(-10,-75,11,11,ink);r(-6,-79,10,2,black[2]);
+      }
+      if(scarf) {
+        p(ink,-9,-61,0,-56,13,-57,10,-51,-7,-53,-20,-45,-36,-48,-18,-53);
+        p(red[2],-8,-59,0,-55,11,-56,8,-53,-8,-55,-19,-47,-30,-48,-17,-51);
+        l(-7,-58,-22,-49,red[3]);
+      }
+      arm(false);
+      if(pose!=="commute"&&pose!=="rest")accessory(id,pose,{rect:r,line:l,poly:p,oval:o});
+      if(id==="beanie"){
+        l(-6,-68,-10,-53,orange[1],5);l(-9,-57,-6,-43,orange[2],4);
+        l(-6,-65,-9,-56,orange[3],2);l(-8,-53,-5,-46,orange[3]);
+      }
+    });
+    cache.set(key,pic);
+    return pic;
+  }
+  function draw(ctx,id,x,y,dir,size,t,pose="idle") {
+    const step=Math.floor(t/(pose==="walk"?95:280))%4;
+    const pic=frame(id,pose,step);
+    ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
+    ctx.drawImage(pic,Math.round(-42*size),Math.round(-85*size),Math.round(116*size),Math.round(88*size));
+    ctx.restore();
+  }
+  return {draw};
+})();
+
+</script>
+  <script>
+const Train = (() => {
+  const ink="#121329",shadow="#30304c",steel="#666784",silver="#b4bdd0",shine="#f7e8c8";
+  const doors=[97,383];
+  function sign(ctx,x,y,caption,w) {
+    const {rect,oval}=Pixel.pen(ctx);
+    rect(x,y,w,16,ink);rect(x,y,w,1,shine);
+    oval(x+9,y+8,6,6,"#f77318");
+    ctx.fillStyle="white";ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.fillText("D",x+9,y+11);
+    ctx.textAlign="left";ctx.fillText(caption,x+18,y+11);
+  }
+  function windowFrame(brush,x,y,w,h) {
+    const {rect:r,poly:p}=brush;
+    r(x-3,y-1,w+6,2,ink);r(x-3,y+h-1,w+6,3,ink);
+    r(x-2,y,2,h,ink);r(x+w,y,2,h,ink);
+    p("#deeef41a",x+12,y,x+25,y,x+10,y+h,x,y+h);
+    r(x,y,w,2,steel);
+  }
+  // Night windows are independent of the sunset title artwork.
+  const night=Pixel.layer(480,270,(ctx,{rect:r,oval:o})=>{
+    let seed=9;
+    const rand=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed*n/4294967296)};
+    r(0,0,480,270,"#17193b");
+    for(let i=0;i<15;i++)r(0,43+i*8,480,8,"rgb("+(28+i*3)+","+(28+i*2)+","+(67+i*4)+")");
+    for(let i=0;i<120;i++)r(rand(480),rand(118),1,1,"#bcc5ed99");
+    o(84,84,18,18,"#d6cbff1c");o(84,84,12,12,"#ffebcd");
+    for(let row=0;row<3;row++){
+      const shade=["#39345b","#262442","#151528"][row];
+      for(let x=0;x<480;){
+        const w=12+rand(23),y=68+row*38+rand(50);
+        r(x,y,w,210-y,shade);r(x,y,1,210-y,"#655585");
+        if(rand(2))r(x+4,y-6,6,6,shade);
+        if(rand(3)===1){r(x+6,y-15,1,15,shade);r(x+6,y-15,1,1,"#ff5454")}
+        for(let i=x+3;i<x+w-2;i+=4)for(let j=y+4;j<208;j+=6){
+          if(rand(5)<3)r(i,j,2,3,["#ffb260","#ffe797","#967ba3","#ec7565","#646187"][rand(5)]);
+        }
+        x+=w+rand(5);
+      }
+    }
+    for(let x=0;x<480;x+=15)r(x,166,2,43,ink);
+    r(0,168,480,2,ink);r(0,177,480,2,ink);
+  });
+  const inside=Pixel.layer(480,270,(ctx,brush)=>{
+    const {rect:r,line:l}=brush;
+    r(0,0,480,81,steel);r(0,42,480,7,shadow);r(0,47,480,2,silver);
+    for(let x=12;x<480;x+=114){
+      r(x,38,102,7,ink);r(x+2,39,98,5,"#ffc384");r(x+3,39,96,4,"#ffffe4");
+      r(x+3,44,96,6,"#ffdc9824");
+    }
+    for(let x of [-110,176,462]){
+      r(x,68,128,141,silver);
+      r(x+4,77,120,64,shadow);ctx.clearRect(x+8,81,112,55);
+      windowFrame(brush,x+8,81,112,55);
+      r(x+8,110,112,2,steel);
+      // Orange bucket seats and chrome supports.
+      r(x,150,128,56,shadow);
+      for(let j=x+4;j<x+124;j+=24){
+        r(j,146,23,36,"#ac4141");r(j+1,146,21,21,"#f48140");r(j+1,146,20,2,"#ffc86c");
+        r(j+1,166,21,5,"#cc5234");r(j,171,23,7,"#ffac4a");r(j,171,23,2,"#ffe27a");
+        r(j+4,182,2,20,steel);
+      }
+      for(let k of [x,x+124]){
+        r(k,55,4,151,shadow);r(k+1,55,2,151,silver);r(k+2,55,1,151,shine);
+        l(k,149,k+7,162,steel,3);
+      }
+      for(let k=x+16;k<x+126;k+=32){
+        r(k,53,2,9,shadow);r(k-3,60,8,6,shadow);r(k-1,61,4,3,silver);
+      }
+    }
+    for(let x of doors){
+      for(let side of [-1,1]){
+        const j=side===1?x+48:x-79;
+        r(j,67,31,141,"#898ca4");r(j+1,69,27,121,silver);
+        r(j+3,79,23,42,ink);r(j+4,80,21,40,side>0?"#24668a":"#cf5264");
+        for(let i=0;i<5;i++)r(j+7,83+i*3,13-i%2*3,1,shine);
+        if(side>0)for(let i=0;i<6;i++) r(j+6+i*3,104-i,2,14+i,shadow);
+        else {brush.oval(j+14,106,8,8,"#ffb448");r(j+9,104,9,4,"#de4033")}
+        r(j+4,134,18,9,shadow);r(j+6,136,2,3,"#f24942");
+      }
+      r(x-49,64,98,4,ink);
+    }
+    r(0,50,480,3,shine);r(0,53,480,2,shadow);
+    sign(ctx,185,55,"Fort Hamilton Pkwy",110);
+    Scenery.platform(ctx,brush,true);
+    r(0,204,480,3,ink);
+  });
+  const outside=Pixel.layer(480,270,(ctx,brush)=>{
+    const {rect:r,line:l}=brush;
+    r(0,0,480,45,ink); r(0,45,480,154,steel);
+    for(let x=0;x<480;x+=5)r(x,47,4,152,x%20===0?"#606280":"#7a8098");
+    r(0,51,480,7,silver);r(0,58,480,3,ink);
+    r(0,168,480,6,"#b43d44");r(0,175,480,3,shine);
+    for(let y=180;y<199;y+=4) r(0,y,480,2,shadow);
+    for(let x of [-76,154,440]) {
+      r(x,79,172,77,shadow);
+      for(let j=x+4;j<x+166;j+=56) {
+        r(j,84,51,66,ink);r(j+3,87,45,60,"#e99056");
+        r(j+3,87,45,6,"#ffeab0");r(j+4,99,15,32,"#be6453");
+        r(j+24,96,2,49,shine);r(j+4,135,44,10,"#b44242");
+        r(j,119,48,2,shadow);windowFrame(brush,j+2,85,47,62);
+      }
+    }
+    for(const x of doors)r(x-55,63,110,137,ink);
+    r(0,197,480,9,ink);r(0,201,480,1,steel);
+  });
+  const platform=Pixel.layer(480,270,(ctx,brush)=>{
+    const {rect:r}=brush;
+    Scenery.platform(ctx,brush,false);
+    for(let x of [8,459]){
+      r(x-3,34,21,174,ink);r(x,34,14,167,"#225156");r(x+1,34,3,167,"#5f9080");
+      for(let y=53;y<196;y+=8)r(x+10,y,2,2,"#87a284");
+      r(x-4,193,23,14,ink);
+    }
+  });
+  const nameplate=Pixel.layer(480,270,(ctx,brush)=>{
+    const {rect:r}=brush;
+    for(let x of [166,307])r(x,34,3,20,ink);
+    sign(ctx,149,47,"Fort Hamilton Parkway",182);
+    r(388,45,67,18,ink);r(389,46,65,16,"#c32f38");
+    ctx.fillStyle="white";ctx.font="bold 12px Arial";ctx.fillText("Exit  →",397,58);
+  });
+
+  function door(ctx,cx,open,exterior) {
+    const brush=Pixel.pen(ctx),{rect:r}=brush;
+    const end=exterior?199:204,margin=Math.round(open*46);
+    for(let side of [-1,1]){
+      ctx.save();
+      ctx.beginPath();ctx.rect(cx-48,68,96,end-68);ctx.clip();
+      ctx.translate(cx+side*margin,0);ctx.scale(side,1);
+      r(0,68,48,end-68,shadow);
+      r(2,69,45,end-71,exterior?steel:silver);
+      r(4,71,42,end-76,exterior?"#888ba3":"#9a9db5");
+      r(5,73,40,2,shine);r(5,76,40,65,ink);
+      if(!exterior)ctx.clearRect(8,79,34,58);
+      else {r(8,79,34,58,"#eb955b");r(9,80,32,7,"#ffeab0");r(20,80,3,56,shadow)}
+      windowFrame(brush,8,79,34,58);
+      r(10,147,29,5,shadow);r(12,148,7,3,"#f45c40");
+      r(4,161,39,1,silver);r(4,end-12,39,9,steel);
+      ctx.restore();
+    }
+  }
+  function drawCar(ctx,scene,clock,open,offset) {
+    const {rect:r}=Pixel.pen(ctx),out=scene==="platform";
+    if(out)ctx.drawImage(outside,0,0);
+    else {
+      r(0,0,480,210,ink);
+      for(let j=0;j<2;j++)ctx.drawImage(night,Math.round(offset%480)-j*480,-24);
+      r(0,0,480,205,"#080c345a");
+      for(let x=Math.round(offset*3%160)-160;x<480;x+=160) {
+        r(x,30,9,150,ink);r(x+1,82,2,60,steel);r(x+14,85,50,3,"#f9d294");
+      }
+      ctx.drawImage(inside,0,0);
+    }
+    for(let x of doors) {
+      if(open>0){
+        r(x-48,68,96,136,ink);
+        r(x-46,70,92,128,out?"#986358":"#554067");
+        r(x-46,78,92,52,out?"#ffba64":"#252648");r(x-46,77,92,4,shine);
+        for(let i=0;i<4;i++)r(x-44+i*23,146,21,29,out?"#ed7541":"#342649");
+        r(x-46,178,92,24,shadow);r(x-48,201,96,3,silver);
+      }
+      // Clear the panes on a separate layer, preserving the scrolling view.
+      const panel=panelCache[Math.round(open*46)+(out?47:0)];
+      ctx.drawImage(panel,x-48,68);
+      r(x-3,63,6,2,(open>0&&Math.floor(clock/300)%2)?"#ff4135":"#ffcd63");
+    }
+  }
+  function draw(ctx,scene,clock,open,offset,distance,elapsed){
+    if(scene==="car"){
+      drawCar(ctx,scene,clock,open,offset);
+      return;
+    }
+    const departure=Math.pow(Math.max(0,elapsed-286),2)*.009;
+    const scroll=Math.round(distance);
+    const shift=Math.round(distance+departure);
+    ctx.drawImage(night,0,0);
+    const {rect:r}=Pixel.pen(ctx);
+    r(0,0,480,206,"#100e3638");
+    r(0,33,480,12,ink);r(0,38,480,2,steel);
+    for(let j=0;j<2;j++) {
+      const x=j*480-shift%480;
+      if(x+shift>=1440)continue;
+      ctx.save();ctx.translate(x,0);
+      drawCar(ctx,scene,clock,open,offset);
+      ctx.restore();
+    }
+    for(let j=0;j<2;j++)ctx.drawImage(platform,j*480-scroll%480,0);
+    ctx.drawImage(nameplate,0,0);
+  }
+  const panelCache=Array.from({length:94},(_,i)=>Pixel.layer(96,136,ctx=>{
+    ctx.translate(-2,-68);
+    door(ctx,50,(i%47)/46,i>=47);
+  }));
+  return {draw,doors};
+})();
+
+</script>
+  <script>
+// Physics and encounter timers advance at 60 Hz, independent of the display.
+const SCROLL=720;
+const FLOOR=233, ARRIVAL=15*60, TRANSFER=5*60;
+const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+const JACKY={id:"jacky",name:"Jacky Liang",moves:{
+  light:{startup:8,active:5,recovery:10,reach:56,knock:3.6},
+  heavy:{startup:17,active:6,recovery:17,reach:72,knock:6.5},
+  special:{startup:6,active:8,recovery:14,reach:114,knock:8,projectile:true}
+}};
+const CAST=["red","coat","beanie"];
+const MODE_NAMES=["夜班归途","人机对战","双人对战"];
+
+function actor(def,x,dir=1) {
+  return {def,x,y:FLOOR,facing:dir,hp:100,vy:0,vx:0,pose:"idle",state:"idle",
+    stun:0,invuln:0,specialCooldown:0,attackCooldown:0,attack:null,
+    guard:0,wait:0,warning:0,swing:0,buffer:null};
+}
+
+class Game {
+  constructor(sound=()=>{}) {
+    this.sound=sound;
+    this.mode="title";
+    this.kind=0;
+    this.index=0;
+    this.role=0;
+    this.picks=[0,5];
+    this.side=0;
+    this.paused=false;
+    this.clock=0;
+    this.fx=[];
+  }
+  get story(){return this.kind===0}
+  get escort(){return this.story&&this.role===1}
+  get options(){
+    return this.paused?3:({title:3,role:2,select:6,result:3})[this.mode]||0;
+  }
+  get retryStop(){return this.mode==="result"&&this.story&&!this.won&&this.scene==="platform"}
+  get nextStop(){return this.scene==="car"&&this.elapsed>=ARRIVAL}
+  get open(){
+    if(this.scene==="car")return clamp((this.elapsed-ARRIVAL)/42,0,1);
+    return this.story?clamp((270-this.elapsed)/42,0,1):0;
+  }
+  change(mode,index=0) {
+    this.mode=mode;
+    this.index=index;
+    this.paused=false;
+  }
+  navigate(d) {
+    if(!this.options)return;
+    this.index=(this.index+d+this.options)%this.options;
+    this.sound("tick");
+  }
+  back(){
+    if(this.mode==="fight"){
+      this.paused=!this.paused;
+      this.index=0;
+    } else if(this.mode==="select"&&this.side===1) {
+      this.side=0;
+      this.index=this.picks[0];
+    } else if(this.mode==="select"&&this.story) this.change("role",1);
+    else this.change("title",this.kind);
+    this.sound("tick");
+  }
+  choose(i=this.index){
+    if(i<0||i>=this.options)return;
+    this.sound("go");
+    if(this.paused||this.mode==="result"){
+      if(i===2)this.change("title",this.kind);
+      else if(this.paused&&i===0)this.paused=false;
+      else if(this.retryStop&&i===0){
+        this.change("fight");
+        this.distance=0;
+        this.hero.hp=this.checkpoint[0];
+        this.passenger.hp=this.checkpoint[1];
+        this.hitStop=this.shake=0;
+        this.transfer();
+      }
+      else if(this.paused||i===0)this.start();
+      else this.change(this.story?"role":"select",this.story?this.role:this.picks[0]);
+      return;
+    }
+    if(this.mode==="title"){
+      this.kind=i;
+      this.side=0;
+      this.change(this.story?"role":"select");
+    } else if(this.mode==="role"){
+      this.role=i;
+      if(i===1)this.change("select");
+      else this.start();
+    } else if(this.mode==="select"){
+      this.picks[this.side]=i;
+      if(this.kind===2&&this.side===0){
+        this.side=1;
+        this.index=(i+1)%6;
+      }else{
+        if(this.kind===1)this.picks[1]=(i+1+Math.floor(Math.random()*5))%6;
+        this.start();
+      }
+    }
+  }
+  start(){
+    this.change("fight");
+    this.side=0;
+    this.scene=this.story?"car":"platform";
+    this.elapsed=0;
+    this.clock=0;
+    this.intro=this.story?185:76;
+    this.hitStop=0;
+    this.shake=0;
+    this.fx=[];
+    this.shots=[];
+    this.offset=0;
+    this.distance=0;
+    this.ring=null;
+    this.checkpoint=null;
+    this.result="";
+    this.hero=actor(this.story&&!this.escort?JACKY:FIGHTERS[this.picks[0]],this.story?147:114);
+    this.passenger=this.escort?actor(JACKY,70):this.hero;
+    if(this.story){
+      this.enemies=CAST.map((id,i)=>{
+        const foe=actor({id},[306,421,24][i],i===2?1:-1);
+        foe.wait=i*53+22;
+        return foe;
+      });
+    }else this.enemies=[actor(FIGHTERS[this.picks[1]],366,-1)];
+  }
+  transfer(){
+    this.scene="platform";
+    this.elapsed=0;
+    this.intro=65;
+    this.ring=null;
+    if(!this.checkpoint)this.checkpoint=[Math.max(50,this.hero.hp),Math.max(50,this.passenger.hp)];
+    this.enemies=this.enemies.slice(0,2);
+    // Preserve health across the cut. Reset only position, knockback and pose.
+    const place=(a,x)=>{
+      const hp=a.hp;
+      Object.assign(a,actor(a.def,x),{hp});
+    };
+    place(this.hero,153);
+    if(this.escort)place(this.passenger,203);
+    this.enemies.forEach((e,i)=>place(e,91-i*57));
+    this.shots=[];
+    this.fx=[];
+    this.sound("go");
+  }
+  finish(message,won){
+    this.change("result");
+    this.result=message;
+    this.won=won;
+    this.sound(won?"win":"lose");
+  }
+  tick(p1={},p2={}) {
+    if(this.paused||this.mode!=="fight")return;
+    if(this.hitStop>0){this.hitStop--;return}
+    this.clock++;
+    if(this.scene==="car")this.offset+=2.7*clamp((ARRIVAL-this.elapsed)/165,0,1);
+    if(this.scene==="car"&&this.elapsed<ARRIVAL){
+      const beat=this.elapsed<ARRIVAL-150?25:43;
+      if(this.clock%beat===0)this.sound("rail");
+    }
+    if(this.story&&Math.min(this.hero.hp,this.passenger.hp)<=34&&this.clock%54===0&&!this.nextStop)this.sound("pulse");
+    if(this.intro>0){
+      if(this.story&&this.scene==="car"){
+        this.hero.pose=this.passenger.pose="rest";
+        this.enemies.forEach((a,i)=>{
+          const walking=this.intro<80-i*15;
+          a.pose=walking?"commute":"rest";
+          if(walking)a.x+=a.facing*(i===2?.12:.38);
+        });
+      }
+      this.intro--;
+      return;
+    }
+    if(this.ring&&--this.ring.life<=0)this.ring=null;
+    this.elapsed++;
+    if(this.scene==="car"&&this.elapsed===ARRIVAL)this.sound("door");
+    if(this.scene==="car"&&this.elapsed>=ARRIVAL+TRANSFER){this.transfer();return}
+    if(this.scene==="platform"&&this.story&&this.elapsed===225)this.sound("door");
+    this.fx=this.fx.filter(f=>{
+      f.x+=f.dx;f.y+=f.dy;f.dy+=.18;
+      return --f.life>0;
+    });
+    this.shake=Math.max(0,this.shake-1);
+    if(this.nextStop){
+      // A brief break in play lets riders pass through the opening doors.
+      for(const a of new Set([this.hero,this.passenger,...this.enemies])){
+        this.physics(a);
+        a.attack=null;a.stun=0;a.warning=0;a.guard=0;
+        const idx=this.enemies.indexOf(a);
+        const dest=idx>=0?[364,398,28][idx]:a===this.hero?112:81;
+        a.pose="rest";
+        if(this.elapsed>ARRIVAL+34&&Math.abs(dest-a.x)>3){
+          a.facing=Math.sign(dest-a.x);a.pose="commute";a.x+=a.facing*2.7;
+        }
+      }
+      this.shots=[];this.ring=null;
+      return;
+    }
+
+    const target=this.enemies.slice(0,2).reduce((best,e)=>Math.abs(e.x-this.hero.x)<Math.abs(best.x-this.hero.x)?e:best);
+    this.player(this.hero,p1,target);
+    if(this.story){
+      if(this.escort)this.companion();
+      this.enemies.forEach((e,i)=>this.chase(e,i));
+      // Resolve in both directions to avoid piling up by the wall.
+      const bodies=[this.hero,...this.enemies];
+      for(let pass=0;pass<3;pass++){
+        for(let i=1;i<bodies.length;i++){
+          for(let j=0;j<i;j++)this.separate(bodies[i],bodies[j],i===3?24:31);
+        }
+      }
+      if(this.scene==="platform"){
+        const delta=Math.max(0,Math.min(SCROLL-this.distance,this.hero.x-258,this.passenger.x-70));
+        this.distance+=delta;
+        for(const a of new Set([this.hero,this.passenger,...this.enemies]))a.x=Math.max(19,a.x-delta);
+        for(const item of [...this.fx,...this.shots])item.x-=delta;
+        if(this.ring)this.ring.x-=delta;
+      }
+    } else {
+      const other=this.enemies[0];
+      this.player(other,this.kind===1?thinkAI(other,this.hero):p2,this.hero);
+      this.separate(this.hero,other,32);
+    }
+    const attackers=this.story?[this.hero]:[this.hero,...this.enemies];
+    for(const a of attackers){
+      const move=a.attack;
+      if(!move||a.pose.indexOf("atk-")!==0||move.projectile)continue;
+      for(const b of a===this.hero?this.enemies:[this.hero]){
+        const dist=(b.x-a.x)*a.facing;
+        if(!move.hit.has(b)&&dist>=-8&&dist<move.reach*.5+19&&Math.abs(a.y-b.y)<44){
+          move.hit.add(b);
+          this.hit(b,a.facing,move.damage,move.knock);
+        }
+      }
+    }
+    this.shots=this.shots.filter(s=>{
+      s.x+=s.dir*3.6;
+      for(const b of s.owner===this.hero?this.enemies:[this.hero]){
+        if(Math.abs(s.x-b.x)<19&&Math.abs(s.y-b.y+37)<31&&!s.hit.has(b)){
+          s.hit.add(b);
+          this.hit(b,s.dir,s.move.damage,s.move.knock);
+          if(!this.story)return false;
+        }
+      }
+      return s.x>0&&s.x<480&&--s.life>0;
+    });
+    const opponent=this.enemies[0];
+    if(this.story){
+      if(this.passenger.hp<=0||this.hero.hp<=0)this.finish("未能脱险",false);
+      else if(this.scene==="platform"){
+        if(this.distance>=SCROLL&&this.passenger.x>=429)this.finish(this.escort?"护送成功":"平安到家",true);
+        else if(this.elapsed>=60*25)this.finish("错过出口",false);
+      }
+    }else if(!this.hero.hp||!opponent.hp||this.elapsed>=60*60){
+      const delta=this.hero.hp-opponent.hp;
+      this.finish(delta===0?"平局":delta>0?"P1 获胜":this.kind===1?"CPU 获胜":"P2 获胜",delta>0||this.kind===2);
+    }
+  }
+  physics(a){
+    a.invuln=Math.max(0,a.invuln-1);
+    a.specialCooldown=Math.max(0,a.specialCooldown-1);
+    a.attackCooldown=Math.max(0,a.attackCooldown-1);
+    a.vy+=.31;
+    a.y=Math.min(FLOOR,a.y+a.vy);
+    if(a.y===FLOOR)a.vy=0;
+    a.x=clamp(a.x+a.vx,19,461);
+    a.vx*=.89;
+    if(a.stun>0){a.stun--;a.pose="hurt";return true}
+    return false;
+  }
+  separate(a,b,min){
+    if(Math.abs(a.y-b.y)>40)return;
+    const push=(min-Math.abs(a.x-b.x))/2;
+    if(push<=0)return;
+    const sign=a.x<=b.x?1:-1;
+    a.x=clamp(a.x-push*sign,19,461);
+    b.x=clamp(b.x+push*sign,19,461);
+  }
+  player(a,input,foe) {
+    const command=input.special&&!a.specialCooldown?"special":input.heavy?"heavy":input.light?"light":null;
+    if(command)a.buffer={command,ttl:6};
+    else if(a.buffer&&--a.buffer.ttl<=0)a.buffer=null;
+    if(this.physics(a))return;
+    if(!a.attack){
+      a.facing=Math.sign(foe.x-a.x)||a.facing;
+      a.state=a.pose="idle";
+      if(input.guard&&a.y===FLOOR){a.pose="guard";a.guard++;return}
+      a.guard=0;
+      const dx=Number(!!input.right)-Number(!!input.left);
+      const speed=this.escort&&this.scene==="platform"&&dx===1&&this.passenger.x-a.x<42?1.25:1.82;
+      a.x=clamp(a.x+dx*speed,19,461);
+      if(dx){
+        a.state=a.pose="walk";
+        if(this.story&&!a.buffer)a.facing=dx;
+      }
+      if(input.jump&&a.y===FLOOR){a.vy=-6.4;this.sound("jump")}
+      if(a.y<FLOOR||a.vy<0){a.state=a.pose="jump";return}
+      const kind=a.buffer&&a.buffer.command;
+      a.buffer=null;
+      if(!kind)return;
+      a.attack={...a.def.moves[kind],kind,t:0,hit:new Set()};
+      a.state="atk-"+kind;
+      if(kind==="special"){
+        a.specialCooldown=150;
+        if(this.story)a.attack.startup=6;
+      }
+    }
+    const m=a.attack;
+    m.t++;
+    if(m.t<m.startup)a.pose="wind";
+    else if(m.t<m.startup+m.active){
+      a.pose="atk-"+m.kind;
+      if(m.t===m.startup){
+        this.sound(m.projectile?"wave":"swing");
+        if(m.projectile&&this.story){
+          this.ring={x:a.x,y:a.y-40,r:m.reach,life:20};
+          for(const e of this.enemies){
+            if(Math.abs(e.x-a.x)<=m.reach)this.hit(e,Math.sign(e.x-a.x)||a.facing,0,Math.max(m.knock,7));
+          }
+        }else if(m.projectile)this.shots.push({owner:a,x:a.x+a.facing*21,y:a.y-38,dir:a.facing,life:90,move:m,hit:new Set()});
+      }
+    }else{
+      a.pose="idle";
+      if(m.t>=m.startup+m.active+m.recovery){a.attack=null;a.state="idle"}
+    }
+  }
+  companion(){
+    const a=this.passenger;
+    if(this.physics(a))return;
+    const outside=this.scene==="platform";
+    const dest=outside?Math.min(446,this.hero.x+85):clamp(this.hero.x-57,45,386);
+    const dx=dest-a.x;
+    a.pose="rest";
+    if(Math.abs(dx)>4){
+      a.facing=Math.sign(dx);a.pose="walk";
+      a.x+=a.facing*(outside?1.32:.87);
+    }
+  }
+  chase(a,i){
+    if(this.physics(a))return;
+    const h=this.hero,j=this.passenger;
+    // The third figure closes in inside the car and stays aboard at the stop.
+    const distant=i===2;
+    const target=Math.abs(h.x-a.x)<Math.abs(j.x-a.x)+12&&h.y>FLOOR-42?h:j;
+    const dx=target.x-a.x;
+    a.facing=Math.sign(dx)||a.facing;
+    a.pose=distant?"rest":"idle";
+    if(a.wait>0){a.wait--;if(a.swing>0){a.swing--;a.pose="atk-light"}return}
+    if(a.warning>0){
+      a.pose="wind";
+      if(--a.warning===0){
+        a.wait=this.scene==="platform"?32:49;a.swing=8;
+        if(Math.abs(dx)<49&&target.y>FLOOR-43){
+          if(target.pose==="guard"&&target.guard<15)this.hit(a,-a.facing,0,9);
+          else this.hit(target,a.facing,this.escort?13:12,4);
+        }
+      }
+      return;
+    }
+    const outside=this.scene==="platform";
+    if(distant&&Math.abs(dx)<52){
+      a.x=clamp(a.x-a.facing*.85,19,461);
+    }else if(Math.abs(dx)>(distant?62:35)){
+      a.pose=distant?"commute":"walk";
+      a.x+=a.facing*((outside?2.48:1.22)-i*.11);
+    } else if(!distant)a.warning=outside?15:24;
+    if(target!==h)this.separate(a,target,29);
+  }
+  hit(a,dir,damage,power){
+    if(a.invuln>0)return;
+    const repel=this.story&&this.enemies.includes(a);
+    const block=a.pose==="guard"&&(!this.story||a.guard<98);
+    if(!repel&&!block)a.hp=Math.max(0,a.hp-damage);
+    if(!block){
+      a.stun=repel?Math.round(20+power*3):14;
+      a.invuln=repel?12:this.story?48:14;
+      a.attack=null;a.warning=0;a.guard=0;
+      a.state="hitstun";a.pose="hurt";a.vy=-1.5;
+      if(repel){a.wait=12;a.swing=0}
+    }
+    a.vx=dir*power*(block ? 0.18 : repel ? 1.45 : 0.57);
+    this.hitStop=block?2:4;
+    this.shake=block?0:4;
+    this.sound(block?"guard":"hit");
+    for(let i=0;i<13;i++)this.fx.push({x:a.x-dir*11,y:a.y-40,dx:Math.random()*7-3.5,
+      dy:Math.random()*6-4,life:9+Math.random()*9,c:block?"#76fff8":i%2?"#fff7ca":"#ff9825"});
+  }
+}
+
+</script>
+  <script>
+// Both hit testing and rendering use the same logical menu rectangles.
+function choices(g) {
+  const rows=(n,y,dy,w,h)=>Array.from({length:n},(_,i)=>[240-w/2,y+i*dy,w,h]);
+  if(g.mode==="result"||g.paused)return rows(3,118,35,162,28);
+  if(g.mode==="title")return rows(3,122,35,176,28);
+  if(g.mode==="role")return [[60,71,170,145],[250,71,170,145]];
+  if(g.mode==="select")return Array.from({length:6},(_,i)=>[21+i*74,75,68,111]);
+  return [];
+}
+
+const Renderer = (() => {
+  const ink="#090a1d",paper="#fff7df",gold="#ffcc36",slate="#bebede",mint="#64f3d5";
+  const icons=[
+    ["00111111100","11100000111","11000100011","11001110011","11011111011","11000100011","11000100011","01100000110","00110001100","00011111000","00000100000"],
+    ["00000100000","00000100000","01111111110","11000000011","11011011011","11011011011","11000000011","01111111110","00010001000","00111111100"],
+    ["00111001110","01111101111","01111101111","00111001110","00000000000","01111101110","11111110111","11111110111","11111110111"],
+  ];
+  const captions=["护送夜班乘客，或扮演 Jacky 自己脱险","选择一名角色，挑战电脑对手","两名玩家共用键盘，展开站台对决"];
+  const labels=["工人 Hank","摊主 Connie","旅客 Sammy","乐手 Tunes","报童 Rivera","通勤族 Rita"];
+  function draw(ctx,g,t){
+    const {rect:r,line:l,poly:p,oval:o}=Pixel.pen(ctx);
+    function text(str,x,y,size=10,c=paper,align="center",mono=false){
+      ctx.fillStyle=c;
+      ctx.font=mono?'bold '+size+'px "Courier New", monospace':'bold '+size+'px Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign=align;
+      ctx.fillText(str,x,y);
+    }
+    function panel(x,y,w,h,active=false){
+      r(x-2,y+1,w+4,h+3,ink);r(x+1,y-2,w-2,h+8,ink);
+      const border=active?"#ffe986":"#79759c";
+      r(x,y,w,h,border);r(x-1,y+2,w+2,h-4,border);
+      r(x+1,y+1,w-2,h-2,active?gold:"#17162c");
+      r(x+1,y+h-3,w-2,2,active?"#df7924":"#353254");
+      if(!active)r(x+2,y+2,w-4,1,"#302b48");
+    }
+    function arrow(x,y){
+      x+=Math.round(Math.sin(t/160)*1.6);
+      p(ink,x-2,y-9,x+10,y,x-2,y+9);
+      p(gold,x,y-6,x+8,y,x,y+6);
+    }
+    function sprite(id,x,y,dir,size,pose="idle",time=t) {
+      o(x,y-1,Math.round(26*size),Math.ceil(4*size),"#09081ac4");
+      Sprites.draw(ctx,id,x,y,dir,size,time,pose);
+    }
+    function title(){
+      Scenery.title(ctx,t);
+      sprite("hank",83,239,1,1.57);
+      sprite("rita",398,239,-1,1.57,"idle",t+260);
+      choices(g).forEach(([x,y,w,h],i)=>{
+        const on=g.index===i,c=on?ink:paper;
+        panel(x,y,w,h,on);
+        if(on)arrow(x-16,y+14);
+        icons[i].forEach((row,j)=>[...row].forEach((bit,k)=>{
+          if(bit==="1")r(x+12+k,y+8+j,1,1,c);
+        }));
+        text(MODE_NAMES[i],x+32,y+18,11,c,"left");
+        text(["NIGHT SHIFT","VS CPU","LOCAL 2P"][i],x+w-11,y+17,8,on?"#613611":"#b2accb","right",true);
+      });
+      r(121,231,238,19,"#0c0c21d9");
+      text(captions[g.index],240,244,8.5);
+    }
+    function select(){
+      ctx.drawImage(Scenery.skyline,0,0);
+      r(0,0,480,270,"#07081bbb");
+      const role=g.mode==="role";
+      text("‹  返回",15,21,9,paper,"left");
+      text(role?"D  /  NIGHT SHIFT":MODE_NAMES[g.kind]+"   /   P"+(g.side+1),240,26,10,gold);
+      text(role?"选择你的视角":g.escort?"选择热心乘客":"选择你的角色",240,53,19);
+      choices(g).forEach(([x,y,w,h],i)=>{
+        const on=i===g.index,c=on?ink:paper,cx=x+w/2;
+        panel(x,y,w,h,on);
+        if(role) {
+          sprite(i?"hank":"jacky",cx,y+84,i?-1:1,.94,i?"idle":"rest");
+          text(i?"热心乘客":"Jacky Liang",cx,y+104,13,c);
+          text(i?"挡住追击，护送 Jacky 离站":"撑到开门，自己跑向出口",cx,y+123,9,c);
+        } else {
+          sprite(FIGHTERS[i].id,cx,y+78,i<3?1:-1,on ? 0.88 : 0.78);
+          text(labels[i],cx,y+98,8.5,c);
+          if(g.side&&g.picks[0]===i){r(x+1,y+1,18,11,ink);text("P1",x+10,y+9,8,gold)}
+        }
+      });
+      if(role){
+        text("取材于 Jacky Liang 案的公开报道。人物动作与脱险结局为游戏改编。",240,245,8.2,slate);
+      }else{
+        const f=FIGHTERS[g.index];
+        text(f.name+"   /   "+f.prop,240,209,13,gold);
+        text(g.story?["解围时大幅击退周围对手","重击能拉开较大距离","轻击后能快速恢复移动","解围可以覆盖更大范围","轻击距离最远","重击的击退效果最强"][g.index]:
+          (g.side?"J  ":"F  ")+f.moves.light.name+(g.side?"     K  ":"     G  ")+f.moves.heavy.name+
+          (g.side?"     L  ":"     H  ")+f.moves.special.name,240,234,9);
+      }
+    }
+    function crowd(){
+      const out=g.scene==="platform";
+      const tick=out?g.elapsed:g.elapsed-ARRIVAL;
+      if(!g.story)return;
+      if(!out&&tick<38){
+        for(let i=0;i<2;i++){
+          const x=i?279:204;
+          sprite(i?"tunes":"sammy",x,200,i?-1:1,.57,"rest",g.clock*16);
+        }
+      }
+      if(tick<36||g.open<.8)return;
+      // Stagger boarding and alighting, changing scale with depth.
+      for(let i=0;i<8;i++){
+        const door=Train.doors[i%2]-(out?g.distance:0),boarding=out?i>=4:i<4;
+        const progress=(tick-38-(i>>1)*44)/76;
+        if(progress<0||progress>1)continue;
+        const d=boarding?1-progress:progress;
+        const x=door+(i%2?-1:1)*d*(i<2?107:87);
+        const id=["sammy","tunes","scoop","connie"][i%4];
+        sprite(id,x,186+d*23,(boarding?-1:1)*(i%2?-1:1),.44+d*.26,"commute",g.clock*16);
+      }
+    }
+    function bar(a,x,y,w,c,right=false){
+      r(x-1,y-1,w+2,9,ink);r(x,y,w,7,"#542540");
+      const n=Math.ceil(w*a.hp/100);
+      r(right?x+w-n:x,y,n,7,c);r(right?x+w-n:x,y,n,2,"#ffffff70");
+      for(let i=1;i<10;i++)r(x+i*w/10,y,1,7,"#12132877");
+    }
+    function hud(){
+      const out=g.scene==="platform",enemy=g.enemies[0];
+      r(0,0,480,36,"#090b21f5");
+      text("P1  "+g.hero.def.name,12,13,9,paper,"left");
+      bar(g.hero,12,18,142,mint);
+      r(12,28,142,2,"#393452");r(12,28,142*(1-g.hero.specialCooldown/150),2,gold);
+      if(!g.story||g.escort) {
+        const b=g.story?g.passenger:enemy;
+        text((g.story?"":g.kind===1?"CPU  ":"P2  ")+b.def.name,468,13,9,paper,"right");
+        bar(b,326,18,142,g.story?gold:"#ff5b68",true);
+        if(!g.story) {
+          const n=142*(1-b.specialCooldown/150);
+          r(326,28,142,2,"#393452");r(468-n,28,n,2,gold);
+        }
+      }else{
+        text(out?"02  /  站台":"01  /  车厢",468,15,10,gold,"right");
+        text(out?"FORT HAMILTON PKWY":"D  /  BROOKLYN",468,28,8,slate,"right",true);
+      }
+      const tick=g.story?(out?1500:ARRIVAL):3600;
+      text(g.story?(out?"抵达出口":g.nextStop?"列车到站":"距离进站"):"TIME",240,12,8,slate);
+      text(g.nextStop?"开门":String(Math.ceil((tick-g.elapsed)/60)).padStart(2,"0"),240,29,15,gold);
+    }
+    function fighter(a,marker,color) {
+      const id=a.def.id;
+      let scale=({red:.72,coat:.9,beanie:.81,jacky:.86})[id]||.91;
+      if(g.nextStop){
+        const index=[g.passenger,g.hero,...g.enemies].indexOf(a);
+        // One rider at a time disappears through the door. The third stays aboard.
+        const depth=index===4?0:clamp((g.elapsed-ARRIVAL-161-index*21)/53,0,1);
+        if(depth===1)return;
+        const x=a.x+((index<2?97:383)-a.x)*depth;
+        const y=FLOOR-depth*52;
+        const pose=depth>0||a.pose==="commute"?"alight":"carry";
+        sprite(id,x,y,a.facing,scale*(1-depth*.48),pose,g.clock*16);
+        return;
+      }
+      if(g.story&&g.scene==="platform"&&g.intro>0){
+        const depth=g.intro/65;
+        const x=a.x+(97-a.x)*depth;
+        const y=FLOOR-depth*43;
+        sprite(id,x,y,1,scale*(1-depth*.42),"alight",g.clock*16);
+        return;
+      }
+      o(a.x,FLOOR,21,4,"#08091cbf");
+      if(a.invuln%8>4)ctx.globalAlpha=.64;
+      Sprites.draw(ctx,id,a.x,a.y,a.facing,scale,g.clock*16,a.pose==="rest"?"carry":a.pose);
+      ctx.globalAlpha=1;
+      const y=Math.round(a.y-scale*83);
+      if(a.pose==="guard"&&(!g.story||a.guard<98)){
+        if(g.story){
+          r(a.x-14,y+1,28,3,ink);
+          r(a.x-13,y+2,26*(1-a.guard/98),1,a.guard<72?mint:gold);
+        }
+        const x=Math.round(a.x+a.facing*20);
+        for(let d=-1;d<=1;d+=2)l(x,a.y-41,x-a.facing*5,a.y-41+d*16,mint,2);
+      }
+      if(a===g.hero&&g.story&&a.guard>=98){
+        r(a.x-18,y-17,36,12,ink);text("松开格挡",a.x,y-8,8,gold);
+      }else if(a.warning){
+        o(a.x,y-11,7,7,"#e32a41");text("!",a.x,y-7,12);
+      } else if(marker){
+        const w=marker.length>2?32:19;
+        r(a.x-w/2,y-18,w,12,ink);text(marker,a.x,y-9,8,color);
+        p(color,a.x-3,y-5,a.x+4,y-5,a.x,y-1);
+      }
+    }
+    function fight(){
+      ctx.save();
+      if(g.shake>0)ctx.translate(g.shake%2?1:-1,0);
+      Train.draw(ctx,g.scene,g.clock*16,g.open,g.offset,g.distance,g.elapsed);
+      crowd();
+      if(g.story&&g.scene==="platform"&&g.distance===SCROLL){
+        r(427,216,53,25,"#23efbb40");r(426,216,2,25,mint);
+        for(let i=0;i<2;i++){
+          const x=439+i*12+Math.round(Math.sin(t/140)*2);
+          l(x,222,x+5,227,mint,3);l(x+5,227,x,232,mint,3);
+        }
+      }
+      if(g.ring){
+        const {x,y,r:radius,life}=g.ring;
+        const size=radius*(1-Math.pow(life/20,3));
+        const color=({rita:"#ffb563",hank:gold,connie:"#ff7b80",sammy:paper,scoop:mint,tunes:"#e497ff"})[g.hero.def.id]||mint;
+        for(let i=0;i<80;i++){
+          const a=i*Math.PI/40;
+          const px=x+Math.cos(a)*size,py=y+Math.sin(a)*size*.48;
+          if(!(i%3)&&g.hero.def.id==="scoop")r(px-1,py-4,2,8,paper);
+          else if(i%2||life>8)r(px,py,life>10?4:2,2,color);
+        }
+      }
+      if(g.escort)fighter(g.passenger,"JACKY",gold);
+      g.enemies.slice().reverse().forEach(a=>fighter(a,g.story?"":g.kind===1?"CPU":"P2","#ff6476"));
+      fighter(g.hero,"P1",mint);
+      for(const s of g.shots){
+        for(let i=0;i<6;i++)r(s.x-s.dir*i*4,s.y-6+i,5,13-i*2,i%2?gold:mint);
+        o(s.x,s.y,5,6,paper);
+      }
+      for(const f of g.fx)r(f.x,f.y,3,3,f.c);
+      ctx.restore();
+      const low=g.story&&Math.min(g.hero.hp,g.passenger.hp)<=34;
+      if(low&&!g.nextStop){
+        const depth=12+5*Math.cos(g.clock*Math.PI/27);
+        for(let i=0;i<4;i++){
+          r(0,36,depth+i*5,212,"#ba214528");r(480-depth-i*5,36,depth+i*5,212,"#ba214528");
+        }
+      }
+      hud();
+      if(g.story){
+        const out=g.scene==="platform";
+        const danger=g.enemies.some(a=>a.warning>0);
+        let note;
+        if(g.nextStop)note="列车停靠中   ·   乘客上下车   ·   即将转入站台";
+        else if(out){
+          r(0,245,480,3,ink);r(0,245,480*(g.distance+g.passenger.x)/(SCROLL+429),3,mint);
+          note=g.escort?"护住身后，陪 Jacky 向右离站  →":"向右跑，进入绿色出口  →";
+          if(g.escort&&g.hero.x>g.passenger.x+18)note="Jacky 落在后面了，回去接应他！";
+          else if(danger&&!g.hero.specialCooldown)note="追击者靠近了   ·   H 解围";
+        }else if(g.elapsed>ARRIVAL-150)note="列车减速   ·   即将到站";
+        else if(g.intro>0)note="按回车或轻触画面跳过";
+        else if(g.elapsed<265)note="F 推开   ·   G 击退   ·   S 格挡   ·   H 解围";
+        else if(danger)note="红色叹号   ·   及时按 S 格挡";
+        else note=g.escort?"留在 Jacky 身旁，拦住靠近的人":"车门还没开，保持距离";
+        r(0,248,480,22,"#08091cf5");text(note,240,262,9,danger?gold:paper);
+      }
+      if(g.intro>0){
+        if(g.story&&g.scene==="car"){
+          r(74,78,332,49,"#09091df2");
+          text("BROOKLYN   /   D TRAIN   /   01",240,95,8,gold,"center",true);
+          text(g.escort?"护住刚下班的 Jacky，撑到车门打开":"夜班结束   ·   坚持到下一站",240,115,12);
+        }else{
+          r(100,89,280,39,"#09091de8");
+          text(!g.story?"FIGHT !":"02   /   Fort Hamilton Pkwy",240,114,15,gold);
+        }
+      }
+      if(g.nextStop&&g.elapsed>ARRIVAL+279){
+        ctx.globalAlpha=(g.elapsed-ARRIVAL-279)/21;
+        r(0,0,480,270,ink);ctx.globalAlpha=1;
+      }
+    }
+    function modal(){
+      r(0,0,480,270,"#070819cc");
+      text(g.paused?"暂停":g.result,240,75,22,gold);
+      text(g.paused?"PAUSED":g.story?(g.won?"愿每个夜班人，都能平安回家。":g.retryStop?"留意身后，按 H 解围后继续向右跑。":"留意红色叹号，及时格挡或拉开距离。"):"ROUND OVER",240,98,9);
+      const options=g.paused?["继续游戏","重新开始","返回主菜单"]:[g.retryStop?"从站台重试":"再来一次",g.story?"更换视角":"重新选人","返回主菜单"];
+      choices(g).forEach(([x,y,w,h],i)=>{
+        panel(x,y,w,h,g.index===i);
+        text(options[i],240,y+18,11,g.index===i?ink:paper);
+        if(g.index===i)arrow(x-16,y+14);
+      });
+    }
+    if(g.mode==="title")title();
+    else if(g.mode==="role"||g.mode==="select")select();
+    else fight();
+    if(g.paused||g.mode==="result")modal();
+  }
+  return {draw};
+})();
+
+</script>
+  <script>
+// Button presses shorter than a simulation tick still reach the next frame.
+function bindControls(game,canvas,sound) {
+  const guide=document.getElementById("guide");
+  const down=new Set(),taps=new Set();
+  const keys=[["KeyA","KeyD","KeyW","KeyS","KeyF","KeyG","KeyH"],
+              ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","KeyJ","KeyK","KeyL"]];
+  const actions=["left","right","jump","guard","light","heavy","special"];
+  const read=n=>{
+    const input={};
+    keys[n].forEach((key,i)=>{input[actions[i]]=down.has(key)||taps.has(key)});
+    return input;
+  };
+  function clear(){
+    down.clear();taps.clear();
+    document.querySelectorAll(".pressed").forEach(b=>b.classList.remove("pressed"));
+  }
+  function choose(i){
+    clear();game.choose(i);canvas.focus({preventScroll:true});
+  }
+  function back(){
+    clear();game.back();canvas.focus({preventScroll:true});
+  }
+  function suspend(){
+    clear();
+    if(game.mode==="fight"&&!game.paused)game.back();
+  }
+  window.addEventListener("blur",suspend);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)suspend()});
+  const isPlaying=()=>game.mode==="fight"&&!game.paused;
+  window.addEventListener("keydown",e=>{
+    if(guide.open||e.altKey||e.ctrlKey||e.metaKey)return;
+    const code=e.code;
+    if(e.target.tagName==="BUTTON"&&["Space","Enter"].includes(code))return;
+    if(![...keys[0],...keys[1],"Enter","Space","Escape","KeyP","Digit1","Digit2","Digit3","KeyZ"].includes(code))return;
+    e.preventDefault();
+    if(e.repeat)return;
+    sound.unlock();
+    if(code==="Escape"||code==="KeyP"&&game.mode==="fight")return back();
+    if(isPlaying()){
+      if((code==="Enter"||code==="Space")&&game.intro>0){game.intro=0;return}
+      down.add(code);taps.add(code);return;
+    }
+    if(game.mode==="title"&&code.startsWith("Digit")){
+      // Preserve original keyboard shortcuts for versus play.
+      choose([0,1,2,0][Number(code.slice(-1))]);
+    }else if(["ArrowLeft","ArrowUp","KeyA","KeyW"].includes(code))game.navigate(-1);
+    else if(["ArrowRight","ArrowDown","KeyD","KeyS"].includes(code))game.navigate(1);
+    else if(["Enter","Space","KeyF","KeyJ","KeyZ"].includes(code))choose();
+  });
+  window.addEventListener("keyup",e=>down.delete(e.code));
+  function pick(e){
+    const box=canvas.getBoundingClientRect();
+    const x=(e.clientX-box.left)*480/box.width,y=(e.clientY-box.top)*270/box.height;
+    return choices(game).findIndex(([a,b,w,h])=>x>=a&&x<=a+w&&y>=b&&y<=b+h);
+  }
+  canvas.addEventListener("pointermove",e=>{
+    if(e.pointerType==="touch")return;
+    const idx=pick(e);
+    const box=canvas.getBoundingClientRect();
+    const onBack=(game.mode==="select"||game.mode==="role")&&
+      e.clientX-box.left<box.width*.17&&e.clientY-box.top<box.height*.17;
+    canvas.style.cursor=idx>=0||onBack?"pointer":"default";
+    if(idx>=0&&idx!==game.index){game.index=idx;sound.play("tick")}
+  });
+  canvas.addEventListener("click",e=>{
+    sound.unlock();
+    const idx=pick(e);
+    if(idx>=0)choose(idx);
+    else if(isPlaying()&&game.intro>0)game.intro=0;
+    else if(game.mode==="role"||game.mode==="select"){
+      const box=canvas.getBoundingClientRect();
+      if((e.clientX-box.left)/box.width<.17&&(e.clientY-box.top)/box.height<.17)back();
+    }
+  });
+  document.querySelectorAll("[data-key]").forEach(btn=>{
+    const key=btn.dataset.key;
+    btn.addEventListener("pointerdown",e=>{
+      e.preventDefault();
+      btn.setPointerCapture(e.pointerId);sound.unlock();
+      down.add(key);taps.add(key);btn.classList.add("pressed");
+    });
+    btn.addEventListener("lostpointercapture",()=>{down.delete(key);btn.classList.remove("pressed")});
+    btn.addEventListener("contextmenu",e=>e.preventDefault());
+  });
+  document.getElementById("pause").onclick=back;
+  const help=document.getElementById("help");
+  let resume=false;
+  help.onclick=()=>{
+    resume=isPlaying();suspend();guide.showModal();
+  };
+  document.getElementById("close").onclick=()=>guide.close();
+  guide.onclose=()=>{if(resume&&game.paused)game.back();canvas.focus({preventScroll:true})};
+  const volume=document.getElementById("sound");
+  volume.onclick=()=>{
+    sound.enabled=!sound.enabled;
+    volume.setAttribute("aria-pressed",String(sound.enabled));
+    volume.title=sound.enabled?"关闭音效":"开启音效";
+    sound.unlock();sound.play("go");canvas.focus({preventScroll:true});
+  };
+  const app=document.getElementById("app"),expand=document.getElementById("expand");
+  expand.onclick=async()=>{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else if(app.classList.contains("expanded"))app.classList.remove("expanded");
+    else {
+      try{await app.requestFullscreen()}
+      catch{app.classList.add("expanded")}
+    }
+    canvas.focus({preventScroll:true});
+  };
+  return ()=>{
+    if(game.intro||game.nextStop)taps.clear();
+    game.tick(read(0),read(1));
+    if(!game.hitStop)taps.clear();
+  };
+}
+
+</script>
+  <script>
+// Small synthesized cues, unlocked by the first keyboard or pointer gesture.
+function createSound(){
+  let audio;
+  function tone(from,to,duration,volume=.03,type="triangle",delay=0){
+    if(!audio||!sound.enabled)return;
+    const osc=audio.createOscillator(),gain=audio.createGain(),start=audio.currentTime+delay;
+    osc.type=type;
+    osc.frequency.setValueAtTime(from,start);
+    osc.frequency.exponentialRampToValueAtTime(to,start+duration);
+    gain.gain.setValueAtTime(.0001,start);
+    gain.gain.exponentialRampToValueAtTime(volume,start+.008);
+    gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+    osc.connect(gain);gain.connect(audio.destination);
+    osc.start(start);osc.stop(start+duration);
+  }
+  const cues={
+    tick:()=>tone(440,650,.07,.024,"square"),
+    go:()=>{tone(430,450,.12);tone(660,700,.18,.055,"triangle",.08)},
+    swing:()=>tone(210,48,.12),
+    hit:()=>{tone(165,36,.18,.12);tone(86,30,.1,.045,"sawtooth")},
+    jump:()=>tone(135,455,.2),
+    guard:()=>tone(780,310,.11,.05),
+    wave:()=>tone(720,65,.35,.047,"sawtooth"),
+    door:()=>{tone(988,988,.61,.075,"sine");tone(784,784,.76,.075,"sine",.33)},
+    win:()=>[330,440,494,659].forEach((v,i)=>tone(v,v,.67,.065,"triangle",i*.14)),
+    lose:()=>tone(235,110,.61,.048,"sine"),
+    rail:()=>{tone(72,37,.37,.06);tone(103,41,.18,.046,"triangle",.11)},
+    pulse:()=>{tone(90,48,.2,.11,"sine");tone(75,39,.24,.08,"sine",.23)}
+  };
+  const sound={
+    enabled:true,
+    unlock(){
+      if(!sound.enabled||!window.AudioContext)return;
+      if(!audio)audio=new AudioContext();
+      if(audio.state==="suspended")audio.resume();
+    },
+    play(name){if(cues[name])cues[name]()}
+  };
+  return sound;
+}
+
+(() => {
+  const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+  ctx.scale(3,3);ctx.imageSmoothingEnabled=false;
+  const sound=createSound(),game=new Game(sound.play),tick=bindControls(game,canvas,sound);
+  const keys=document.getElementById("keys"),pause=document.getElementById("pause");
+  const status=document.getElementById("status"),touch=document.getElementById("touch");
+  let lastUI="",lastTime=0,accumulator=0;
+  const menu=[["↑ ↓","选择"],["Enter","确认"],["Esc","返回"]];
+  const combat=[["A D","移动"],["W","跳跃"],["S","格挡"],["F","轻击"],["G","重击"],["H","特殊技"],["Esc","暂停"]];
+  function sync(){
+    const signature=[game.mode,game.paused,game.kind,game.index,game.scene,game.side,game.nextStop].join();
+    if(signature===lastUI)return;
+    lastUI=signature;
+    const fighting=game.mode==="fight"&&!game.paused;
+    pause.hidden=!fighting;
+    touch.hidden=!fighting||game.kind===2;
+    const shortcuts=fighting?combat:game.mode==="role"||game.mode==="select"?[["← →","选择"],...menu.slice(1)]:menu;
+    const current=fighting&&game.kind===2?[["P1","A D 移动 · W S 跳 / 挡 · F G H 攻击"],["P2","← → 移动 · ↑ ↓ 跳 / 挡 · J K L 攻击"]]:shortcuts;
+    keys.innerHTML=current.map(([bind,label])=>"<span>"+bind.split(" ").map(key=>"<kbd>"+key+"</kbd>").join("")+" "+label+"</span>").join("");
+    status.textContent=game.paused?"已暂停":game.mode==="title"?MODE_NAMES[game.index]:
+      game.mode==="role"?["Jacky Liang","热心乘客"][game.index]:
+      game.mode==="select"?FIGHTERS[game.index].name:game.mode==="result"?game.result:
+      !game.story?"站台对战":game.nextStop?"列车到站":game.scene==="car"?"坚持到车门打开":"向右抵达出口";
+  }
+  function loop(time){
+    accumulator+=Math.min(100,time-(lastTime||time));
+    lastTime=time;
+    while(accumulator>=1000/60){
+      tick();accumulator-=1000/60;
+    }
+    sync();
+    Renderer.draw(ctx,game,time);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+
+</script>
+</body>
+</html>

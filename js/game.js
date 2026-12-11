@@ -1,689 +1,388 @@
-import { FIGHTERS } from "./fighters.js";
-import { readPlayer, anyConfirm, clearKeys, isDown } from "./input.js";
-import { thinkAI } from "./ai.js";
-import {
-  drawSubwayBackground,
-  drawMosaicGrid,
-  makeFighterGrid,
-  drawPropExtension,
-  drawTile,
-} from "./mosaic.js";
-
-const W = 960;
-const H = 540;
-const GROUND = 390;
-const GRAVITY = 0.55;
-const MOVE_SPEED = 3.4;
-const JUMP_V = -11.5;
-
-const MODES = {
-  TITLE: "title",
-  SELECT: "select",
-  FIGHT: "fight",
-  RESULT: "result",
-};
-
-export class Game {
-  constructor(canvas, hud) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext("2d");
-    this.hud = hud;
-    this.mode = MODES.TITLE;
-    this.t = 0;
-    this.vsAI = true;
-    this.selectIndex = [0, 1];
-    this.selectSide = 0;
-    this.locked = [false, false];
-    this.players = [null, null];
-    this.projectiles = [];
-    this.particles = [];
-    this.roundFlash = 0;
-    this.roundText = "";
-    this.winner = null;
-    this.titlePulse = 0;
-    this.hitStop = 0;
-    this.announce = 0;
-
-    canvas.addEventListener("click", (e) => this.onClick(e));
-  }
-
-  start() {
-    requestAnimationFrame((ts) => this.loop(ts));
-  }
-
-  loop(ts) {
-    const dt = Math.min(32, ts - (this._last || ts));
-    this._last = ts;
-    this.t += dt;
-    if (this.hitStop > 0) this.hitStop -= dt;
-    else this.update(dt);
-    this.draw();
-    requestAnimationFrame((t2) => this.loop(t2));
-  }
-
-  onClick(e) {
-    const rect = this.canvas.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * W;
-    const y = ((e.clientY - rect.top) / rect.height) * H;
-    if (this.mode === MODES.TITLE) {
-      if (y > 300 && y < 350) {
-        this.vsAI = x < W / 2;
-        this.enterSelect();
-      }
-    } else if (this.mode === MODES.SELECT) {
-      const cardW = 130;
-      const startX = (W - FIGHTERS.length * cardW) / 2;
-      FIGHTERS.forEach((f, i) => {
-        const cx = startX + i * cardW + 10;
-        if (x >= cx && x <= cx + 110 && y >= 160 && y <= 320) {
-          this.selectIndex[this.selectSide] = i;
-        }
-      });
-    }
-  }
-
-  enterSelect() {
-    this.mode = MODES.SELECT;
-    this.selectSide = 0;
-    this.locked = [false, this.vsAI];
-    this.selectIndex = [0, Math.min(1, FIGHTERS.length - 1)];
-    this.hud.root.hidden = true;
-    clearKeys();
-  }
-
-  startFight() {
-    const f1 = FIGHTERS[this.selectIndex[0]];
-    const f2 = FIGHTERS[this.selectIndex[1]];
-    this.players = [
-      this.makeFighterEntity(f1, 220, 1),
-      this.makeFighterEntity(f2, 740, -1),
-    ];
-    this.projectiles = [];
-    this.particles = [];
-    this.winner = null;
-    this.mode = MODES.FIGHT;
-    this.roundText = "FIGHT!";
-    this.roundFlash = 900;
-    this.announce = 900;
-    this.hud.root.hidden = false;
-    this.hud.p1Name.textContent = f1.name;
-    this.hud.p2Name.textContent = f2.name + (this.vsAI ? " (AI)" : "");
-    this.syncHud();
-    clearKeys();
-  }
-
-  makeFighterEntity(def, x, facing) {
-    return {
-      def,
-      x,
-      y: GROUND,
-      vx: 0,
-      vy: 0,
-      facing,
-      hp: 100,
-      maxHp: 100,
-      state: "idle",
-      stateTime: 0,
-      attack: null,
-      attackCooldown: 0,
-      specialCooldown: 0,
-      invuln: 0,
-      hitThisMove: false,
-      pose: "idle",
-    };
-  }
-
-  update(dt) {
-    if (this.mode === MODES.TITLE) {
-      this.titlePulse += dt;
-      if (isDown("Digit2") && !this._prevDigit2) {
-        this.vsAI = false;
-        this.enterSelect();
-      } else if ((isDown("Digit1") || anyConfirm()) && !this._prevTitleConfirm) {
-        this.vsAI = true;
-        this.enterSelect();
-      }
-      this._prevDigit2 = isDown("Digit2");
-      this._prevTitleConfirm = isDown("Digit1") || anyConfirm();
-      return;
-    }
-
-    if (this.mode === MODES.SELECT) {
-      this.updateSelect();
-      return;
-    }
-
-    if (this.mode === MODES.RESULT) {
-      if (anyConfirm()) {
-        this.enterSelect();
-      }
-      return;
-    }
-
-    if (this.mode === MODES.FIGHT) {
-      if (this.announce > 0) {
-        this.announce -= dt;
-        this.roundFlash = Math.max(0, this.roundFlash - dt);
-        return;
-      }
-      this.roundFlash = Math.max(0, this.roundFlash - dt);
-      this.updateFight(dt);
-    }
-  }
-
-  updateSelect() {
-    const side = this.selectSide;
-    const left = isDown("ArrowLeft") || isDown("KeyA");
-    const right = isDown("ArrowRight") || isDown("KeyD");
-    const confirm = anyConfirm() || isDown("KeyF") || isDown("KeyJ");
-
-    if (!this.locked[side]) {
-      if (left && !this._prevLeft) this._nudgeSelect(side, -1);
-      if (right && !this._prevRight) this._nudgeSelect(side, 1);
-      if (confirm && !this._prevConfirm) {
-        this.locked[side] = true;
-        if (this.vsAI) {
-          this.selectIndex[1] = (this.selectIndex[0] + 1 + Math.floor(Math.random() * (FIGHTERS.length - 1))) % FIGHTERS.length;
-          if (this.selectIndex[1] === this.selectIndex[0]) {
-            this.selectIndex[1] = (this.selectIndex[0] + 1) % FIGHTERS.length;
-          }
-          this.locked[1] = true;
-          this._prevLeft = left;
-          this._prevRight = right;
-          this._prevConfirm = confirm;
-          this.startFight();
-          return;
-        }
-        if (this.locked[0] && this.locked[1]) {
-          this._prevLeft = left;
-          this._prevRight = right;
-          this._prevConfirm = confirm;
-          this.startFight();
-          return;
-        }
-        this.selectSide = 1;
-      }
-    }
-    this._prevLeft = left;
-    this._prevRight = right;
-    this._prevConfirm = confirm;
-  }
-
-  _nudgeSelect(side, dir) {
-    if (this._nudgeCool && this.t - this._nudgeCool < 160) return;
-    this._nudgeCool = this.t;
-    const n = FIGHTERS.length;
-    this.selectIndex[side] = (this.selectIndex[side] + dir + n) % n;
-  }
-
-  updateFight(dt) {
-    const frames = dt / 16.67;
-    let i1 = readPlayer("p1");
-    let i2 = this.vsAI
-      ? thinkAI(this.players[1], this.players[0])
-      : readPlayer("p2");
-
-    this.stepFighter(this.players[0], i1, frames);
-    this.stepFighter(this.players[1], i2, frames);
-    this.resolveFacing();
-    this.resolveAttacks();
-    this.updateProjectiles(frames);
-    this.updateParticles(frames);
-    this.syncHud();
-
-    if (this.players[0].hp <= 0 || this.players[1].hp <= 0) {
-      const p1dead = this.players[0].hp <= 0;
-      const p2dead = this.players[1].hp <= 0;
-      if (p1dead && p2dead) this.winner = "draw";
-      else if (p2dead) this.winner = 0;
-      else this.winner = 1;
-      this.mode = MODES.RESULT;
-      this.roundText = this.winner === "draw" ? "DOUBLE KO" : "K.O.";
-      this.roundFlash = 1200;
-      this.hud.round.textContent = "KO";
-    }
-  }
-
-  stepFighter(p, input, frames) {
-    p.attackCooldown = Math.max(0, p.attackCooldown - frames);
-    p.specialCooldown = Math.max(0, p.specialCooldown - frames);
-    p.invuln = Math.max(0, p.invuln - frames);
-    p.stateTime += frames;
-
-    if (p.state === "hitstun") {
-      p.pose = "hurt";
-      p.x += p.vx * frames;
-      p.vx *= 0.9;
-      if (p.stateTime > 14) {
-        p.state = "idle";
-        p.vx = 0;
-      }
-      this.applyPhysics(p, frames);
-      return;
-    }
-
-    if (p.state.startsWith("atk")) {
-      this.advanceAttack(p, frames);
-      this.applyPhysics(p, frames);
-      return;
-    }
-
-    // movement
-    let moving = false;
-    if (input.left) {
-      p.vx = -MOVE_SPEED;
-      moving = true;
-    } else if (input.right) {
-      p.vx = MOVE_SPEED;
-      moving = true;
-    } else {
-      p.vx = 0;
-    }
-
-    if (input.jump && p.y >= GROUND - 0.1) {
-      p.vy = JUMP_V;
-      p.state = "jump";
-      p.pose = "jump";
-    }
-
-    if (p.y < GROUND - 0.1) {
-      p.pose = "jump";
-      p.state = "jump";
-    } else if (moving) {
-      p.state = "walk";
-      p.pose = "walk";
-    } else {
-      p.state = "idle";
-      p.pose = "idle";
-    }
-
-    // attacks
-    if (p.attackCooldown <= 0 && p.y >= GROUND - 0.1) {
-      if (input.special && p.specialCooldown <= 0) {
-        this.beginAttack(p, "special");
-      } else if (input.heavy) {
-        this.beginAttack(p, "heavy");
-      } else if (input.light) {
-        this.beginAttack(p, "light");
-      }
-    }
-
-    p.x += p.vx * frames;
-    this.applyPhysics(p, frames);
-    p.x = Math.max(60, Math.min(W - 60, p.x));
-  }
-
-  beginAttack(p, kind) {
-    const move = p.def.moves[kind];
-    p.state = `atk-${kind}`;
-    p.stateTime = 0;
-    p.attack = { kind, ...move, phase: "startup" };
-    p.hitThisMove = false;
-    p.pose = `atk-${kind === "light" ? "light" : kind === "heavy" ? "heavy" : "special"}`;
-    p.vx = 0;
-    if (kind === "special") p.specialCooldown = 90;
-    p.attackCooldown = 8;
-  }
-
-  advanceAttack(p, frames) {
-    const a = p.attack;
-    if (!a) {
-      p.state = "idle";
-      return;
-    }
-    const t = p.stateTime;
-    if (t < a.startup) {
-      a.phase = "startup";
-    } else if (t < a.startup + a.active) {
-      a.phase = "active";
-      if (a.projectile && !a.spawned) {
-        a.spawned = true;
-        this.spawnProjectile(p, a);
-      }
-    } else if (t < a.startup + a.active + a.recovery) {
-      a.phase = "recovery";
-    } else {
-      p.state = "idle";
-      p.attack = null;
-      p.pose = "idle";
-    }
-  }
-
-  spawnProjectile(p, a) {
-    this.projectiles.push({
-      x: p.x + p.facing * 50,
-      y: p.y - 70,
-      vx: p.facing * (a.kind === "special" ? 5.5 : 4.2),
-      life: 70,
-      damage: Math.max(8, a.damage - 4),
-      knock: a.knock * 0.7,
-      owner: p,
-      color: p.def.colors.accent,
-      prop: p.def.colors.prop,
-    });
-  }
-
-  resolveFacing() {
-    const [a, b] = this.players;
-    if (a.x <= b.x) {
-      a.facing = 1;
-      b.facing = -1;
-    } else {
-      a.facing = -1;
-      b.facing = 1;
-    }
-  }
-
-  resolveAttacks() {
-    const [a, b] = this.players;
-    this.tryHit(a, b);
-    this.tryHit(b, a);
-  }
-
-  tryHit(attacker, defender) {
-    const atk = attacker.attack;
-    if (!atk || atk.phase !== "active" || atk.projectile || attacker.hitThisMove) return;
-    if (defender.invuln > 0) return;
-
-    const reach = atk.reach;
-    const ax = attacker.x + attacker.facing * (30 + reach * 0.5);
-    const dx = Math.abs(defender.x - ax);
-    const dy = Math.abs((defender.y - 60) - (attacker.y - 60));
-    const inReach =
-      Math.sign(defender.x - attacker.x) === attacker.facing ||
-      Math.abs(defender.x - attacker.x) < 40;
-    if (inReach && dx < reach * 0.65 && dy < 90) {
-      attacker.hitThisMove = true;
-      this.applyHit(defender, attacker, atk.damage, atk.knock);
-    }
-  }
-
-  applyHit(defender, attacker, damage, knock) {
-    defender.hp = Math.max(0, defender.hp - damage);
-    defender.state = "hitstun";
-    defender.stateTime = 0;
-    defender.attack = null;
-    defender.vx = attacker.facing * knock;
-    defender.vy = -2.2;
-    defender.invuln = 10;
-    this.hitStop = 60;
-    this.burst(defender.x, defender.y - 70, attacker.def.colors.accent);
-    this.hud.round.textContent = "HIT";
-  }
-
-  updateProjectiles(frames) {
-    const next = [];
-    for (const pr of this.projectiles) {
-      pr.x += pr.vx * frames;
-      pr.life -= frames;
-      const foe = this.players.find((p) => p !== pr.owner);
-      if (foe && foe.invuln <= 0) {
-        if (Math.abs(foe.x - pr.x) < 36 && Math.abs(foe.y - 70 - pr.y) < 50) {
-          this.applyHit(foe, pr.owner, pr.damage, pr.knock);
-          this.burst(pr.x, pr.y, pr.color);
-          continue;
-        }
-      }
-      if (pr.life > 0 && pr.x > -40 && pr.x < W + 40) next.push(pr);
-    }
-    this.projectiles = next;
-  }
-
-  burst(x, y, color) {
-    for (let i = 0; i < 10; i++) {
-      this.particles.push({
-        x,
-        y,
-        vx: (Math.random() - 0.5) * 6,
-        vy: (Math.random() - 0.5) * 6 - 1,
-        life: 20 + Math.random() * 15,
-        color,
-        s: 6 + Math.random() * 6,
-      });
-    }
-  }
-
-  updateParticles(frames) {
-    this.particles = this.particles
-      .map((p) => ({
-        ...p,
-        x: p.x + p.vx * frames,
-        y: p.y + p.vy * frames,
-        life: p.life - frames,
-      }))
-      .filter((p) => p.life > 0);
-  }
-
-  applyPhysics(p, frames) {
-    p.vy += GRAVITY * frames;
-    p.y += p.vy * frames;
-    if (p.y >= GROUND) {
-      p.y = GROUND;
-      p.vy = 0;
-    }
-  }
-
-  syncHud() {
-    if (!this.players[0]) return;
-    const p1 = Math.max(0, this.players[0].hp);
-    const p2 = Math.max(0, this.players[1].hp);
-    this.hud.p1Hp.style.width = `${p1}%`;
-    this.hud.p2Hp.style.width = `${p2}%`;
-    if (this.mode === MODES.FIGHT && this.announce <= 0 && this.winner == null) {
-      this.hud.round.textContent = "FIGHT";
-    }
-  }
-
-  draw() {
-    const ctx = this.ctx;
-    ctx.clearRect(0, 0, W, H);
-    drawSubwayBackground(ctx, W, H, this.t);
-
-    if (this.mode === MODES.TITLE) this.drawTitle(ctx);
-    else if (this.mode === MODES.SELECT) this.drawSelect(ctx);
-    else {
-      this.drawArena(ctx);
-      if (this.mode === MODES.RESULT) this.drawResult(ctx);
-    }
-
-    if (this.roundFlash > 0 && (this.mode === MODES.FIGHT || this.mode === MODES.RESULT)) {
-      ctx.fillStyle = `rgba(224,180,74,${Math.min(1, this.roundFlash / 400) * 0.9})`;
-      ctx.font = "700 64px 'Bebas Neue', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(this.roundText, W / 2, H * 0.42);
-    }
-  }
-
-  drawTitle(ctx) {
-    // mosaic banner
-    for (let x = 80; x < W - 80; x += 16) {
-      for (let y = 110; y < 190; y += 16) {
-        const c = ((x + y) / 16) % 2 ? "#d6452f" : "#1f6f8b";
-        drawTile(ctx, x, y, 16, 16, c, 1.2);
-      }
-    }
-    ctx.fillStyle = "#e8e2d4";
-    ctx.font = "400 56px 'Bebas Neue', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("NYC MOSAIC FIGHTER", W / 2, 165);
-
-    ctx.fillStyle = "rgba(18,22,30,0.72)";
-    ctx.fillRect(W / 2 - 260, 250, 520, 140);
-    ctx.strokeStyle = "#e0b44a";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(W / 2 - 260, 250, 520, 140);
-
-    const pulse = 0.75 + Math.sin(this.titlePulse * 0.006) * 0.25;
-    ctx.fillStyle = `rgba(232,226,212,${pulse})`;
-    ctx.font = "600 22px 'IBM Plex Sans', sans-serif";
-    ctx.fillText("Click left: 1P vs AI    ·    Click right: 2P Local", W / 2, 300);
-    ctx.font = "400 16px 'IBM Plex Sans', sans-serif";
-    ctx.fillStyle = "#c9b896";
-    ctx.fillText("Press 1 (vs AI) or 2 (local) · Enter to start", W / 2, 340);
-    ctx.fillText("Mosaic tiles. Prop weapons. Under 14th Street.", W / 2, 370);
-
-    // mini mosaic fighters preview
-    FIGHTERS.slice(0, 6).forEach((f, i) => {
-      const grid = makeFighterGrid(f.colors, "idle");
-      drawMosaicGrid(ctx, 90 + i * 140, 410, 5, grid, 1);
-    });
-  }
-
-  drawSelect(ctx) {
-    ctx.fillStyle = "rgba(10,12,16,0.55)";
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = "#e0b44a";
-    ctx.font = "400 40px 'Bebas Neue', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("CHOOSE YOUR FIGHTER", W / 2, 70);
-
-    const who = this.vsAI
-      ? "Player 1 — A/D or click · F / Enter to lock (AI opponent)"
-      : `P${this.selectSide + 1} selecting — arrows/A-D · confirm to lock`;
-    ctx.fillStyle = "#e8e2d4";
-    ctx.font = "600 16px 'IBM Plex Sans', sans-serif";
-    ctx.fillText(who, W / 2, 108);
-    ctx.fillText(this.vsAI ? "Mode: 1P vs AI" : "Mode: 2P Local", W / 2, 132);
-
-    const cardW = 140;
-    const startX = (W - FIGHTERS.length * cardW) / 2;
-
-    FIGHTERS.forEach((f, i) => {
-      const x = startX + i * cardW;
-      const selected =
-        i === this.selectIndex[0] || i === this.selectIndex[1];
-      const mine = i === this.selectIndex[this.selectSide];
-      ctx.fillStyle = mine ? "rgba(214,69,47,0.35)" : selected ? "rgba(31,111,139,0.3)" : "rgba(20,24,32,0.7)";
-      ctx.fillRect(x + 6, 150, cardW - 12, 220);
-      ctx.strokeStyle = mine ? "#d6452f" : selected ? "#1f6f8b" : "#5a6578";
-      ctx.lineWidth = mine ? 3 : 1.5;
-      ctx.strokeRect(x + 6, 150, cardW - 12, 220);
-
-      const grid = makeFighterGrid(f.colors, mine ? "atk-light" : "idle", mine ? 40 : 0);
-      drawMosaicGrid(ctx, x + 28, 168, 7, grid, 1);
-
-      ctx.fillStyle = "#e8e2d4";
-      ctx.font = "400 18px 'Bebas Neue', sans-serif";
-      ctx.fillText(f.name.split(" ").pop(), x + cardW / 2, 330);
-      ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
-      ctx.fillStyle = "#c9b896";
-      ctx.fillText(f.prop, x + cardW / 2, 350);
-    });
-
-    const f = FIGHTERS[this.selectIndex[this.selectSide]];
-    ctx.fillStyle = "rgba(18,22,30,0.8)";
-    ctx.fillRect(80, 400, W - 160, 100);
-    ctx.fillStyle = "#e0b44a";
-    ctx.font = "400 28px 'Bebas Neue', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText(f.name, 110, 440);
-    ctx.fillStyle = "#e8e2d4";
-    ctx.font = "600 14px 'IBM Plex Sans', sans-serif";
-    ctx.fillText(`${f.title} · Prop: ${f.prop}`, 110, 465);
-    ctx.fillText(
-      `Light: ${f.moves.light.name} · Heavy: ${f.moves.heavy.name} · Special: ${f.moves.special.name}`,
-      110,
-      488
-    );
-
-    if (this.locked[0]) {
-      ctx.fillStyle = "#d6452f";
-      ctx.font = "400 20px 'Bebas Neue', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("P1 READY", 200, 80);
-    }
-    if (this.locked[1] && !this.vsAI) {
-      ctx.fillStyle = "#1f6f8b";
-      ctx.fillText("P2 READY", W - 200, 80);
-    }
-  }
-
-  drawArena(ctx) {
-    for (const p of this.players) {
-      this.drawFighter(ctx, p);
-    }
-    for (const pr of this.projectiles) {
-      const tiles = 4;
-      for (let i = 0; i < tiles; i++) {
-        drawTile(ctx, pr.x + i * 8 * Math.sign(pr.vx), pr.y, 10, 10, i % 2 ? pr.color : pr.prop, 1);
-      }
-    }
-    for (const pt of this.particles) {
-      drawTile(ctx, pt.x, pt.y, pt.s, pt.s, pt.color, 0.8);
-    }
-
-    // stage floor shadow
-    for (const p of this.players) {
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      ctx.beginPath();
-      ctx.ellipse(p.x, GROUND + 8, 34, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  drawFighter(ctx, p) {
-    const cell = 8;
-    const reach =
-      p.attack && p.attack.phase === "active" && !p.attack.projectile
-        ? p.attack.reach * 0.35
-        : 0;
-    const grid = makeFighterGrid(p.def.colors, p.pose, reach);
-    const gw = grid[0].length * cell;
-    const gh = grid.length * cell;
-    const ox = p.x - gw / 2;
-    const oy = p.y - gh;
-
-    // active hurt flash
-    if (p.state === "hitstun" && Math.floor(this.t / 40) % 2 === 0) {
-      ctx.globalAlpha = 0.7;
-    }
-    drawMosaicGrid(ctx, ox, oy, cell, grid, p.facing);
-    ctx.globalAlpha = 1;
-
-    if (p.attack && p.attack.phase !== "recovery") {
-      const handX = p.x + p.facing * 36;
-      const handY = p.y - 72;
-      const len =
-        p.attack.phase === "active"
-          ? p.attack.reach * 0.45
-          : p.attack.reach * 0.2;
-      if (!p.attack.projectile) {
-        drawPropExtension(
-          ctx,
-          handX,
-          handY,
-          p.facing,
-          p.attack.kind === "special" ? p.def.colors.accent : p.def.colors.prop,
-          len,
-          p.attack.kind === "heavy" ? -0.4 : p.attack.kind === "special" ? -0.15 : 0.1
-        );
-      }
-    }
-
-    // nameplate
-    ctx.fillStyle = "rgba(18,22,30,0.7)";
-    ctx.fillRect(p.x - 48, p.y + 12, 96, 18);
-    ctx.fillStyle = "#e8e2d4";
-    ctx.font = "600 11px 'IBM Plex Sans', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(p.def.prop, p.x, p.y + 25);
-  }
-
-  drawResult(ctx) {
-    ctx.fillStyle = "rgba(8,10,16,0.55)";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#e0b44a";
-    ctx.font = "400 72px 'Bebas Neue', sans-serif";
-    ctx.textAlign = "center";
-    let msg = "DRAW";
-    if (this.winner === 0) msg = `${this.players[0].def.name} WINS`;
-    if (this.winner === 1) msg = `${this.players[1].def.name} WINS`;
-    ctx.fillText(msg, W / 2, H * 0.5);
-    ctx.fillStyle = "#e8e2d4";
-    ctx.font = "600 18px 'IBM Plex Sans', sans-serif";
-    ctx.fillText("Press Enter / Space for character select", W / 2, H * 0.5 + 48);
-  }
+// Physics and encounter timers advance at 60 Hz, independent of the display.
+const SCROLL=720;
+const FLOOR=233, ARRIVAL=15*60, TRANSFER=5*60;
+const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+const JACKY={id:"jacky",name:"Jacky Liang",moves:{
+  light:{startup:8,active:5,recovery:10,reach:56,knock:3.6},
+  heavy:{startup:17,active:6,recovery:17,reach:72,knock:6.5},
+  special:{startup:6,active:8,recovery:14,reach:114,knock:8,projectile:true}
+}};
+const CAST=["red","coat","beanie"];
+const MODE_NAMES=["夜班归途","人机对战","双人对战"];
+
+function actor(def,x,dir=1) {
+  return {def,x,y:FLOOR,facing:dir,hp:100,vy:0,vx:0,pose:"idle",state:"idle",
+    stun:0,invuln:0,specialCooldown:0,attackCooldown:0,attack:null,
+    guard:0,wait:0,warning:0,swing:0,buffer:null};
 }
 
-export { FIGHTERS, MODES };
+class Game {
+  constructor(sound=()=>{}) {
+    this.sound=sound;
+    this.mode="title";
+    this.kind=0;
+    this.index=0;
+    this.role=0;
+    this.picks=[0,5];
+    this.side=0;
+    this.paused=false;
+    this.clock=0;
+    this.fx=[];
+  }
+  get story(){return this.kind===0}
+  get escort(){return this.story&&this.role===1}
+  get options(){
+    return this.paused?3:({title:3,role:2,select:6,result:3})[this.mode]||0;
+  }
+  get retryStop(){return this.mode==="result"&&this.story&&!this.won&&this.scene==="platform"}
+  get nextStop(){return this.scene==="car"&&this.elapsed>=ARRIVAL}
+  get open(){
+    if(this.scene==="car")return clamp((this.elapsed-ARRIVAL)/42,0,1);
+    return this.story?clamp((270-this.elapsed)/42,0,1):0;
+  }
+  change(mode,index=0) {
+    this.mode=mode;
+    this.index=index;
+    this.paused=false;
+  }
+  navigate(d) {
+    if(!this.options)return;
+    this.index=(this.index+d+this.options)%this.options;
+    this.sound("tick");
+  }
+  back(){
+    if(this.mode==="fight"){
+      this.paused=!this.paused;
+      this.index=0;
+    } else if(this.mode==="select"&&this.side===1) {
+      this.side=0;
+      this.index=this.picks[0];
+    } else if(this.mode==="select"&&this.story) this.change("role",1);
+    else this.change("title",this.kind);
+    this.sound("tick");
+  }
+  choose(i=this.index){
+    if(i<0||i>=this.options)return;
+    this.sound("go");
+    if(this.paused||this.mode==="result"){
+      if(i===2)this.change("title",this.kind);
+      else if(this.paused&&i===0)this.paused=false;
+      else if(this.retryStop&&i===0){
+        this.change("fight");
+        this.distance=0;
+        this.hero.hp=this.checkpoint[0];
+        this.passenger.hp=this.checkpoint[1];
+        this.hitStop=this.shake=0;
+        this.transfer();
+      }
+      else if(this.paused||i===0)this.start();
+      else this.change(this.story?"role":"select",this.story?this.role:this.picks[0]);
+      return;
+    }
+    if(this.mode==="title"){
+      this.kind=i;
+      this.side=0;
+      this.change(this.story?"role":"select");
+    } else if(this.mode==="role"){
+      this.role=i;
+      if(i===1)this.change("select");
+      else this.start();
+    } else if(this.mode==="select"){
+      this.picks[this.side]=i;
+      if(this.kind===2&&this.side===0){
+        this.side=1;
+        this.index=(i+1)%6;
+      }else{
+        if(this.kind===1)this.picks[1]=(i+1+Math.floor(Math.random()*5))%6;
+        this.start();
+      }
+    }
+  }
+  start(){
+    this.change("fight");
+    this.side=0;
+    this.scene=this.story?"car":"platform";
+    this.elapsed=0;
+    this.clock=0;
+    this.intro=this.story?185:76;
+    this.hitStop=0;
+    this.shake=0;
+    this.fx=[];
+    this.shots=[];
+    this.offset=0;
+    this.distance=0;
+    this.ring=null;
+    this.checkpoint=null;
+    this.result="";
+    this.hero=actor(this.story&&!this.escort?JACKY:FIGHTERS[this.picks[0]],this.story?147:114);
+    this.passenger=this.escort?actor(JACKY,70):this.hero;
+    if(this.story){
+      this.enemies=CAST.map((id,i)=>{
+        const foe=actor({id},[306,421,24][i],i===2?1:-1);
+        foe.wait=i*53+22;
+        return foe;
+      });
+    }else this.enemies=[actor(FIGHTERS[this.picks[1]],366,-1)];
+  }
+  transfer(){
+    this.scene="platform";
+    this.elapsed=0;
+    this.intro=65;
+    this.ring=null;
+    if(!this.checkpoint)this.checkpoint=[Math.max(50,this.hero.hp),Math.max(50,this.passenger.hp)];
+    this.enemies=this.enemies.slice(0,2);
+    // Preserve health across the cut. Reset only position, knockback and pose.
+    const place=(a,x)=>{
+      const hp=a.hp;
+      Object.assign(a,actor(a.def,x),{hp});
+    };
+    place(this.hero,153);
+    if(this.escort)place(this.passenger,203);
+    this.enemies.forEach((e,i)=>place(e,91-i*57));
+    this.shots=[];
+    this.fx=[];
+    this.sound("go");
+  }
+  finish(message,won){
+    this.change("result");
+    this.result=message;
+    this.won=won;
+    this.sound(won?"win":"lose");
+  }
+  tick(p1={},p2={}) {
+    if(this.paused||this.mode!=="fight")return;
+    if(this.hitStop>0){this.hitStop--;return}
+    this.clock++;
+    if(this.scene==="car")this.offset+=2.7*clamp((ARRIVAL-this.elapsed)/165,0,1);
+    if(this.scene==="car"&&this.elapsed<ARRIVAL){
+      const beat=this.elapsed<ARRIVAL-150?25:43;
+      if(this.clock%beat===0)this.sound("rail");
+    }
+    if(this.story&&Math.min(this.hero.hp,this.passenger.hp)<=34&&this.clock%54===0&&!this.nextStop)this.sound("pulse");
+    if(this.intro>0){
+      if(this.story&&this.scene==="car"){
+        this.hero.pose=this.passenger.pose="rest";
+        this.enemies.forEach((a,i)=>{
+          const walking=this.intro<80-i*15;
+          a.pose=walking?"commute":"rest";
+          if(walking)a.x+=a.facing*(i===2?.12:.38);
+        });
+      }
+      this.intro--;
+      return;
+    }
+    if(this.ring&&--this.ring.life<=0)this.ring=null;
+    this.elapsed++;
+    if(this.scene==="car"&&this.elapsed===ARRIVAL)this.sound("door");
+    if(this.scene==="car"&&this.elapsed>=ARRIVAL+TRANSFER){this.transfer();return}
+    if(this.scene==="platform"&&this.story&&this.elapsed===225)this.sound("door");
+    this.fx=this.fx.filter(f=>{
+      f.x+=f.dx;f.y+=f.dy;f.dy+=.18;
+      return --f.life>0;
+    });
+    this.shake=Math.max(0,this.shake-1);
+    if(this.nextStop){
+      // A brief break in play lets riders pass through the opening doors.
+      for(const a of new Set([this.hero,this.passenger,...this.enemies])){
+        this.physics(a);
+        a.attack=null;a.stun=0;a.warning=0;a.guard=0;
+        const idx=this.enemies.indexOf(a);
+        const dest=idx>=0?[364,398,28][idx]:a===this.hero?112:81;
+        a.pose="rest";
+        if(this.elapsed>ARRIVAL+34&&Math.abs(dest-a.x)>3){
+          a.facing=Math.sign(dest-a.x);a.pose="commute";a.x+=a.facing*2.7;
+        }
+      }
+      this.shots=[];this.ring=null;
+      return;
+    }
+
+    const target=this.enemies.slice(0,2).reduce((best,e)=>Math.abs(e.x-this.hero.x)<Math.abs(best.x-this.hero.x)?e:best);
+    this.player(this.hero,p1,target);
+    if(this.story){
+      if(this.escort)this.companion();
+      this.enemies.forEach((e,i)=>this.chase(e,i));
+      // Resolve in both directions to avoid piling up by the wall.
+      const bodies=[this.hero,...this.enemies];
+      for(let pass=0;pass<3;pass++){
+        for(let i=1;i<bodies.length;i++){
+          for(let j=0;j<i;j++)this.separate(bodies[i],bodies[j],i===3?24:31);
+        }
+      }
+      if(this.scene==="platform"){
+        const delta=Math.max(0,Math.min(SCROLL-this.distance,this.hero.x-258,this.passenger.x-70));
+        this.distance+=delta;
+        for(const a of new Set([this.hero,this.passenger,...this.enemies]))a.x=Math.max(19,a.x-delta);
+        for(const item of [...this.fx,...this.shots])item.x-=delta;
+        if(this.ring)this.ring.x-=delta;
+      }
+    } else {
+      const other=this.enemies[0];
+      this.player(other,this.kind===1?thinkAI(other,this.hero):p2,this.hero);
+      this.separate(this.hero,other,32);
+    }
+    const attackers=this.story?[this.hero]:[this.hero,...this.enemies];
+    for(const a of attackers){
+      const move=a.attack;
+      if(!move||a.pose.indexOf("atk-")!==0||move.projectile)continue;
+      for(const b of a===this.hero?this.enemies:[this.hero]){
+        const dist=(b.x-a.x)*a.facing;
+        if(!move.hit.has(b)&&dist>=-8&&dist<move.reach*.5+19&&Math.abs(a.y-b.y)<44){
+          move.hit.add(b);
+          this.hit(b,a.facing,move.damage,move.knock);
+        }
+      }
+    }
+    this.shots=this.shots.filter(s=>{
+      s.x+=s.dir*3.6;
+      for(const b of s.owner===this.hero?this.enemies:[this.hero]){
+        if(Math.abs(s.x-b.x)<19&&Math.abs(s.y-b.y+37)<31&&!s.hit.has(b)){
+          s.hit.add(b);
+          this.hit(b,s.dir,s.move.damage,s.move.knock);
+          if(!this.story)return false;
+        }
+      }
+      return s.x>0&&s.x<480&&--s.life>0;
+    });
+    const opponent=this.enemies[0];
+    if(this.story){
+      if(this.passenger.hp<=0||this.hero.hp<=0)this.finish("未能脱险",false);
+      else if(this.scene==="platform"){
+        if(this.distance>=SCROLL&&this.passenger.x>=429)this.finish(this.escort?"护送成功":"平安到家",true);
+        else if(this.elapsed>=60*25)this.finish("错过出口",false);
+      }
+    }else if(!this.hero.hp||!opponent.hp||this.elapsed>=60*60){
+      const delta=this.hero.hp-opponent.hp;
+      this.finish(delta===0?"平局":delta>0?"P1 获胜":this.kind===1?"CPU 获胜":"P2 获胜",delta>0||this.kind===2);
+    }
+  }
+  physics(a){
+    a.invuln=Math.max(0,a.invuln-1);
+    a.specialCooldown=Math.max(0,a.specialCooldown-1);
+    a.attackCooldown=Math.max(0,a.attackCooldown-1);
+    a.vy+=.31;
+    a.y=Math.min(FLOOR,a.y+a.vy);
+    if(a.y===FLOOR)a.vy=0;
+    a.x=clamp(a.x+a.vx,19,461);
+    a.vx*=.89;
+    if(a.stun>0){a.stun--;a.pose="hurt";return true}
+    return false;
+  }
+  separate(a,b,min){
+    if(Math.abs(a.y-b.y)>40)return;
+    const push=(min-Math.abs(a.x-b.x))/2;
+    if(push<=0)return;
+    const sign=a.x<=b.x?1:-1;
+    a.x=clamp(a.x-push*sign,19,461);
+    b.x=clamp(b.x+push*sign,19,461);
+  }
+  player(a,input,foe) {
+    const command=input.special&&!a.specialCooldown?"special":input.heavy?"heavy":input.light?"light":null;
+    if(command)a.buffer={command,ttl:6};
+    else if(a.buffer&&--a.buffer.ttl<=0)a.buffer=null;
+    if(this.physics(a))return;
+    if(!a.attack){
+      a.facing=Math.sign(foe.x-a.x)||a.facing;
+      a.state=a.pose="idle";
+      if(input.guard&&a.y===FLOOR){a.pose="guard";a.guard++;return}
+      a.guard=0;
+      const dx=Number(!!input.right)-Number(!!input.left);
+      const speed=this.escort&&this.scene==="platform"&&dx===1&&this.passenger.x-a.x<42?1.25:1.82;
+      a.x=clamp(a.x+dx*speed,19,461);
+      if(dx){
+        a.state=a.pose="walk";
+        if(this.story&&!a.buffer)a.facing=dx;
+      }
+      if(input.jump&&a.y===FLOOR){a.vy=-6.4;this.sound("jump")}
+      if(a.y<FLOOR||a.vy<0){a.state=a.pose="jump";return}
+      const kind=a.buffer&&a.buffer.command;
+      a.buffer=null;
+      if(!kind)return;
+      a.attack={...a.def.moves[kind],kind,t:0,hit:new Set()};
+      a.state="atk-"+kind;
+      if(kind==="special"){
+        a.specialCooldown=150;
+        if(this.story)a.attack.startup=6;
+      }
+    }
+    const m=a.attack;
+    m.t++;
+    if(m.t<m.startup)a.pose="wind";
+    else if(m.t<m.startup+m.active){
+      a.pose="atk-"+m.kind;
+      if(m.t===m.startup){
+        this.sound(m.projectile?"wave":"swing");
+        if(m.projectile&&this.story){
+          this.ring={x:a.x,y:a.y-40,r:m.reach,life:20};
+          for(const e of this.enemies){
+            if(Math.abs(e.x-a.x)<=m.reach)this.hit(e,Math.sign(e.x-a.x)||a.facing,0,Math.max(m.knock,7));
+          }
+        }else if(m.projectile)this.shots.push({owner:a,x:a.x+a.facing*21,y:a.y-38,dir:a.facing,life:90,move:m,hit:new Set()});
+      }
+    }else{
+      a.pose="idle";
+      if(m.t>=m.startup+m.active+m.recovery){a.attack=null;a.state="idle"}
+    }
+  }
+  companion(){
+    const a=this.passenger;
+    if(this.physics(a))return;
+    const outside=this.scene==="platform";
+    const dest=outside?Math.min(446,this.hero.x+85):clamp(this.hero.x-57,45,386);
+    const dx=dest-a.x;
+    a.pose="rest";
+    if(Math.abs(dx)>4){
+      a.facing=Math.sign(dx);a.pose="walk";
+      a.x+=a.facing*(outside?1.32:.87);
+    }
+  }
+  chase(a,i){
+    if(this.physics(a))return;
+    const h=this.hero,j=this.passenger;
+    // The third figure closes in inside the car and stays aboard at the stop.
+    const distant=i===2;
+    const target=Math.abs(h.x-a.x)<Math.abs(j.x-a.x)+12&&h.y>FLOOR-42?h:j;
+    const dx=target.x-a.x;
+    a.facing=Math.sign(dx)||a.facing;
+    a.pose=distant?"rest":"idle";
+    if(a.wait>0){a.wait--;if(a.swing>0){a.swing--;a.pose="atk-light"}return}
+    if(a.warning>0){
+      a.pose="wind";
+      if(--a.warning===0){
+        a.wait=this.scene==="platform"?32:49;a.swing=8;
+        if(Math.abs(dx)<49&&target.y>FLOOR-43){
+          if(target.pose==="guard"&&target.guard<15)this.hit(a,-a.facing,0,9);
+          else this.hit(target,a.facing,this.escort?13:12,4);
+        }
+      }
+      return;
+    }
+    const outside=this.scene==="platform";
+    if(distant&&Math.abs(dx)<52){
+      a.x=clamp(a.x-a.facing*.85,19,461);
+    }else if(Math.abs(dx)>(distant?62:35)){
+      a.pose=distant?"commute":"walk";
+      a.x+=a.facing*((outside?2.48:1.22)-i*.11);
+    } else if(!distant)a.warning=outside?15:24;
+    if(target!==h)this.separate(a,target,29);
+  }
+  hit(a,dir,damage,power){
+    if(a.invuln>0)return;
+    const repel=this.story&&this.enemies.includes(a);
+    const block=a.pose==="guard"&&(!this.story||a.guard<98);
+    if(!repel&&!block)a.hp=Math.max(0,a.hp-damage);
+    if(!block){
+      a.stun=repel?Math.round(20+power*3):14;
+      a.invuln=repel?12:this.story?48:14;
+      a.attack=null;a.warning=0;a.guard=0;
+      a.state="hitstun";a.pose="hurt";a.vy=-1.5;
+      if(repel){a.wait=12;a.swing=0}
+    }
+    a.vx=dir*power*(block ? 0.18 : repel ? 1.45 : 0.57);
+    this.hitStop=block?2:4;
+    this.shake=block?0:4;
+    this.sound(block?"guard":"hit");
+    for(let i=0;i<13;i++)this.fx.push({x:a.x-dir*11,y:a.y-40,dx:Math.random()*7-3.5,
+      dy:Math.random()*6-4,life:9+Math.random()*9,c:block?"#76fff8":i%2?"#fff7ca":"#ff9825"});
+  }
+}
