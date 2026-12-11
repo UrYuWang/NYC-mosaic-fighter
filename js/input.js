@@ -1,6 +1,7 @@
 // Button presses shorter than a simulation tick still reach the next frame.
 function bindControls(game,canvas,sound) {
   const guide=document.getElementById("guide");
+  const caseFile=document.getElementById("case-file");
   const down=new Set(),taps=new Set();
   const keys=[["KeyA","KeyD","KeyW","KeyS","KeyF","KeyG","KeyH"],
               ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","KeyJ","KeyK","KeyL"]];
@@ -28,8 +29,13 @@ function bindControls(game,canvas,sound) {
   document.addEventListener("visibilitychange",()=>{if(document.hidden)suspend()});
   const isPlaying=()=>game.mode==="fight"&&!game.paused;
   window.addEventListener("keydown",e=>{
-    if(guide.open||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(guide.open||caseFile.open||e.altKey||e.ctrlKey||e.metaKey)return;
     const code=e.code;
+    if(code==="KeyI"&&!e.repeat){
+      e.preventDefault();
+      openReader(caseFile);
+      return;
+    }
     if(e.target.tagName==="BUTTON"&&["Space","Enter"].includes(code))return;
     if(![...keys[0],...keys[1],"Enter","Space","Escape","KeyP","Digit1","Digit2","Digit3","KeyZ"].includes(code))return;
     e.preventDefault();
@@ -83,18 +89,30 @@ function bindControls(game,canvas,sound) {
     btn.addEventListener("contextmenu",e=>e.preventDefault());
   });
   document.getElementById("pause").onclick=back;
-  const help=document.getElementById("help");
-  let resume=false;
-  help.onclick=()=>{
-    resume=isPlaying();suspend();guide.showModal();
-  };
+  let resumeAfterReading=false;
+  function openReader(dialog){
+    resumeAfterReading=isPlaying();
+    suspend();
+    dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  function leaveReader(){
+    if(resumeAfterReading&&game.paused)game.back();
+    resumeAfterReading=false;
+    canvas.focus({preventScroll:true});
+  }
+  document.getElementById("help").onclick=()=>openReader(guide);
+  document.getElementById("case-button").onclick=()=>openReader(caseFile);
   document.getElementById("close").onclick=()=>guide.close();
-  guide.onclose=()=>{if(resume&&game.paused)game.back();canvas.focus({preventScroll:true})};
+  document.getElementById("case-close").onclick=()=>caseFile.close();
+  document.getElementById("case-return").onclick=()=>caseFile.close();
+  guide.onclose=leaveReader;
+  caseFile.onclose=leaveReader;
   const volume=document.getElementById("sound");
   volume.onclick=()=>{
     sound.enabled=!sound.enabled;
     volume.setAttribute("aria-pressed",String(sound.enabled));
-    volume.title=sound.enabled?"关闭音效":"开启音效";
+    volume.title=sound.enabled?"关闭音效 / Mute":"开启音效 / Unmute";
     sound.unlock();sound.play("go");canvas.focus({preventScroll:true});
   };
   const app=document.getElementById("app"),expand=document.getElementById("expand");

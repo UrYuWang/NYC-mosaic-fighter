@@ -56,12 +56,26 @@ function createSound(){
     pause.hidden=!fighting;
     touch.hidden=!fighting||game.kind===2;
     const shortcuts=fighting?combat:game.mode==="role"||game.mode==="select"?[["← →","选择"],...menu.slice(1)]:menu;
-    const current=fighting&&game.kind===2?[["P1","A D 移动 · W S 跳 / 挡 · F G H 攻击"],["P2","← → 移动 · ↑ ↓ 跳 / 挡 · J K L 攻击"]]:shortcuts;
-    keys.innerHTML=current.map(([bind,label])=>"<span>"+bind.split(" ").map(key=>"<kbd>"+key+"</kbd>").join("")+" "+label+"</span>").join("");
-    status.textContent=game.paused?"已暂停":game.mode==="title"?MODE_NAMES[game.index]:
-      game.mode==="role"?["Jacky Liang","热心乘客"][game.index]:
-      game.mode==="select"?FIGHTERS[game.index].name:game.mode==="result"?game.result:
-      !game.story?"站台对战":game.nextStop?"列车到站":game.scene==="car"?"坚持到车门打开":"向右抵达出口";
+    if(fighting&&game.kind===2){
+      keys.innerHTML=["P1 · A/D · W/S · F/G/H","P2 · ←/→ · ↑/↓ · J/K/L"]
+        .map(bind=>"<span><kbd>"+bind+"</kbd></span>").join("")+
+        "<span>移动 · 跳/挡 · 攻击 <small lang='en'>Move · Jump/Guard · Attack</small></span>";
+    }else{
+      keys.innerHTML=shortcuts.map(([bind,label])=>"<span>"+
+        bind.split(" ").map(key=>"<kbd>"+key+"</kbd>").join("")+
+        "<span class='key-label'>"+label+"<small lang='en'>"+ENGLISH[label]+"</small></span></span>").join("");
+    }
+    let label=game.result;
+    if(game.paused)label="已暂停";
+    else if(game.mode==="title")label=MODE_NAMES[game.index];
+    else if(game.mode==="role")label=game.index?"热心乘客":ROSTER_TEXT.jacky.join(" / ");
+    else if(game.mode==="select")label=ROSTER_TEXT[FIGHTERS[game.index].id].join(" / ");
+    else if(game.mode==="fight"){
+      if(!game.story)label="站台对战";
+      else if(game.nextStop)label="列车到站";
+      else label=game.scene==="car"?"坚持到车门打开":"向右抵达出口";
+    }
+    status.textContent=ENGLISH[label]?label+" / "+ENGLISH[label]:label;
   }
   function loop(time){
     accumulator+=Math.min(100,time-(lastTime||time));

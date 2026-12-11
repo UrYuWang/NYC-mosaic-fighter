@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0a12">
-  <title>NYC Mosaic Fighter · 夜班归途</title>
+  <title>纽约地铁格斗 · 夜班归途 / NYC Mosaic Fighter · Night Shift</title>
   <style>
 :root{color-scheme:dark;--gold:#ffcb38;--line:#343444;--text:#f6f4fa}
 *{box-sizing:border-box}
@@ -73,6 +73,34 @@ small{color:#b8b5cd}
   :is(#app:fullscreen,#app.expanded) #touch{padding-right:72px}
 }
 
+/* Keep both lines legible in the chrome as the canvas changes size. */
+h1 small{margin-left:9px;font:600 12px sans-serif;color:#ccc8d8}
+nav small,.station small,#touch small,#keys small{display:block;font:600 11px/1.15 Arial,sans-serif;color:#c4c0d2}
+nav button span{text-align:left;line-height:1.15}
+#case-button{padding:0 13px;border-color:#685637;color:#ffe2a2}
+#case-button small{color:#e1c99f}
+#keys{gap:7px 13px}
+#keys .key-label{display:inline-block;line-height:1.15}
+#touch button{flex-direction:column}
+dialog{max-height:85dvh;overflow-y:auto;overscroll-behavior:contain}
+dialog p [lang=en]{display:block;color:#d2d0dd;margin-top:4px}
+dialog th small,dialog td small,dialog h3 small{display:block;font:600 12px/1.5 Arial,sans-serif;color:#b5b1c9}
+#case-file{padding:0;width:min(94vw,670px);border-color:#51495c}
+.case-header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#1b1a28;border-bottom:1px solid #494355;padding:16px 25px;z-index:1}
+.case-header h2{font-size:25px;margin:0}.case-header h2 span{font-size:18px;color:var(--text)}
+.edition{margin:0;color:#d7c5a4;font-size:12px}.edition [lang=en]{display:inline;font:12px monospace}
+.case-body{padding:0 25px 22px;font-size:15px}.case-body p{line-height:1.65}
+.case-lead{margin:18px 0}.timeline{list-style:none;padding:0 0 0 15px;margin:22px 0;border-left:2px solid #775d39}
+.timeline li{position:relative;margin-bottom:20px}
+.timeline li::before{content:"";background:var(--gold);width:8px;height:8px;position:absolute;left:-20px;top:9px}
+.case-body h3{font-size:16px;margin:0}.case-body li p{margin:5px 0}
+.case-body a{color:#ffdb89;text-underline-offset:3px}
+.adaptation{border-top:1px solid var(--line);padding-top:15px}
+.sources{padding-left:20px;font-size:13px}.sources li{scroll-margin-top:100px;margin:6px 0}
+#case-return{padding:0 14px;gap:8px;margin-top:15px}
+@media(max-width:650px){header{flex-wrap:wrap}h1 small{display:none}#app{margin-top:8px}nav{margin-left:auto}.case-body{padding:0 16px 16px}.case-header{padding:12px 16px}}
+@media(max-width:410px){header{row-gap:6px}nav{gap:4px}#case-button{padding:0 7px}}
+
 </style>
 </head>
 <body>
@@ -80,45 +108,144 @@ small{color:#b8b5cd}
     <header>
       <h1><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
         <path fill-rule="evenodd" d="M6 1h12v1h3v2h1v13h-2v2h-2v1h2v2h1v1h-4v-1H7v1H3v-1h1v-2h2v-1H4v-2H2V4h1V2h3zM9 3v1h6V3zM5 6v6h6V6zm8 0v6h6V6zM5 14v2h3v-2zm11 0v2h3v-2zM9 19v1h6v-1z"/>
-      </svg>NYC <span>ARCADE</span></h1>
-      <nav aria-label="游戏设置">
-        <button id="pause" hidden title="暂停" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="5"/></svg></button>
-        <button id="help"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 2-2 3-4 2l-3-3H9l-3 3c-2 1-4 0-4-2l1-6c1-4 2-6 5-6Z"/><path d="M6 10h5M8.5 7.5v5M15 11h1m1-3h1"/></svg>操作说明</button>
-        <button id="sound" title="关闭音效" aria-label="音效" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
-        <button id="expand" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      </svg>NYC <span>ARCADE</span><small>纽约街机</small></h1>
+      <nav aria-label="游戏设置 / Game settings">
+        <button id="pause" hidden title="暂停 / Pause" aria-label="暂停 / Pause"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="5"/></svg></button>
+        <button id="case-button" aria-haspopup="dialog" aria-controls="case-file" title="事件介绍 / The case (I)"><span>事件介绍<small lang="en">The case</small></span></button>
+        <button id="help" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 2-2 3-4 2l-3-3H9l-3 3c-2 1-4 0-4-2l1-6c1-4 2-6 5-6Z"/><path d="M6 10h5M8.5 7.5v5M15 11h1m1-3h1"/></svg><span>操作说明<small lang="en">Controls</small></span></button>
+        <button id="sound" title="关闭音效 / Mute" aria-label="音效 / Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+        <button id="expand" title="全屏 / Fullscreen" aria-label="全屏 / Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
       </nav>
     </header>
     <section id="screen">
-      <canvas id="game" width="1440" height="810" tabindex="0" aria-label="NYC Mosaic Fighter。方向键选择，回车确认，Esc 返回。"></canvas>
+      <canvas id="game" width="1440" height="810" tabindex="0" aria-label="NYC Mosaic Fighter。方向键选择，回车确认，Esc 返回。 Arrow keys to select, Enter to confirm, Esc to go back."></canvas>
       <div id="touch" hidden>
-        <div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button><button data-key="KeyW">跳</button></div>
-        <div><button data-key="KeyS">挡</button><button data-key="KeyF">轻</button><button data-key="KeyG">重</button><button data-key="KeyH">技</button></div>
+        <div><button data-key="KeyA" aria-label="向左 / Left">◀</button><button data-key="KeyD" aria-label="向右 / Right">▶</button><button data-key="KeyW">跳<small lang="en">Jump</small></button></div>
+        <div><button data-key="KeyS">挡<small lang="en">Guard</small></button><button data-key="KeyF">轻<small lang="en">Light</small></button><button data-key="KeyG">重<small lang="en">Heavy</small></button><button data-key="KeyH">技<small lang="en">Special</small></button></div>
       </div>
     </section>
     <footer>
       <div id="keys"></div>
-      <div class="station"><b>D</b> Fort Hamilton Pkwy</div>
+      <div class="station"><b>D</b><span>汉密尔顿堡公园大道站<small lang="en">Fort Hamilton Pkwy</small></span></div>
     </footer>
     <div class="sr" id="status" aria-live="polite"></div>
     <dialog id="guide" aria-labelledby="guide-title">
-      <button id="close" aria-label="关闭">×</button>
-      <h2 id="guide-title">操作说明</h2>
+      <button id="close" aria-label="关闭 / Close">×</button>
+      <h2 id="guide-title">操作说明 <small lang="en">Controls</small></h2>
       <table>
-        <thead><tr><th>动作</th><th>玩家 1</th><th>玩家 2</th></tr></thead>
+        <thead><tr><th>动作 <small lang="en">Action</small></th><th>玩家 1 <small lang="en">Player 1</small></th><th>玩家 2 <small lang="en">Player 2</small></th></tr></thead>
         <tbody>
-          <tr><td>左右移动</td><td>A / D</td><td>← / →</td></tr>
-          <tr><td>跳跃 / 格挡</td><td>W / S</td><td>↑ / ↓</td></tr>
-          <tr><td>轻击 / 重击</td><td>F / G</td><td>J / K</td></tr>
-          <tr><td>特殊技</td><td>H</td><td>L</td></tr>
+          <tr><td>左右移动 <small lang="en">Move</small></td><td>A / D</td><td>← / →</td></tr>
+          <tr><td>跳跃 / 格挡 <small lang="en">Jump / Guard</small></td><td>W / S</td><td>↑ / ↓</td></tr>
+          <tr><td>轻击 / 重击 <small lang="en">Light / Heavy</small></td><td>F / G</td><td>J / K</td></tr>
+          <tr><td>特殊技 <small lang="en">Special</small></td><td>H</td><td>L</td></tr>
         </tbody>
       </table>
-      <p>方向键或 A / D 选择，回车确认。按 Esc 暂停或返回。双人对战需共用键盘。</p>
-      <h3>夜班归途</h3>
-      <p>在车厢内坚持 15 秒。红色叹号亮起时，适时格挡能弹开对手。持续格挡约 1.6 秒会失效。黄色细条充满后可释放特殊技。</p>
-      <p>到站后自动下车。沿站台向右跑进绿色出口。扮演热心乘客时，留在 Jacky 附近挡住追击，护送他离站。</p>
-      <small>取材于 2026 年 11 月 25 日纽约 D 线 Jacky Liang 案的公开报道。三名涉案者均为未成年人，相关指控尚待审理。游戏中的动作和结局为改编。</small>
+      <p>方向键或 A / D 选择，回车确认。按 Esc 暂停或返回。双人对战需共用键盘。<span lang="en">Use the arrows or A / D to select and Enter to confirm. Esc pauses or goes back. Local 2P uses a shared keyboard.</span></p>
+      <h3>夜班归途 <small lang="en">Night Shift</small></h3>
+      <p>在车厢内坚持 15 秒。红色叹号亮起时，适时格挡能弹开对手。持续格挡约 1.6 秒会失效。黄色细条充满后可释放特殊技。<span lang="en">Hold out for 15 seconds on the train. Guard when the red warning appears to push an opponent back. Release guard after about 1.6 seconds. Use your special when the yellow meter fills.</span></p>
+      <p>到站后自动下车。沿站台向右跑进绿色出口。扮演热心乘客时，留在 Jacky 附近挡住追击，护送他离站。<span lang="en">You get off automatically at the station. Head right to the green exit. As a fellow rider, stay close to Jacky and hold off the pursuers until he reaches it.</span></p>
+      <p>按 I 阅读事件介绍。<span lang="en">Press I during play to read about the case.</span></p>
+    </dialog>
+    <dialog id="case-file" aria-labelledby="case-title">
+      <div class="case-header">
+        <div>
+          <p class="edition">事件介绍 <span lang="en">/ THE CASE</span></p>
+          <h2 id="case-title">梁杰才 <span lang="en">Jacky Liang</span></h2>
+        </div>
+        <button id="case-close" aria-label="关闭介绍 / Close introduction" autofocus>×</button>
+      </div>
+      <div class="case-body">
+        <p class="case-lead">梁杰才在布鲁克林当厨师，亲友叫他 Jacky。他的表亲吴吉明向美联社回忆，两人一起卖过肠粉，梦想有一天能合开一家餐馆。<sup><a href="#source-family">1</a></sup>
+          <span lang="en">Jie Cai “Jacky” Liang worked as a cook in Brooklyn. His cousin Jiming Wu told the Associated Press they had sold rice noodle rolls together and hoped to open a restaurant of their own.</span></p>
+        <ol class="timeline">
+          <li><h3>2026 年 11 月 25 日 · 下班回家 <small lang="en">November 25, 2026 · The ride home</small></h3>
+            <p>感恩节前夜，42 岁的梁杰才下班后搭乘 D 线地铁。车厢里发生冲突。他在汉密尔顿堡公园大道站下车后，两名少年被指追上站台并殴打他。他受重伤后被送医。<sup><a href="#source-train">2</a></sup>
+            <span lang="en">On Thanksgiving Eve, Liang, 42, took the D train home after work. A confrontation began in the car. Two boys are accused of following him onto the Fort Hamilton Parkway platform and beating him. He was hospitalized with severe injuries.</span></p></li>
+          <li><h3>12 月 4–5 日 · 家属与社区 <small lang="en">December 4–5 · Family and community</small></h3>
+            <p>12 月 4 日，梁杰才因伤去世。次日，居民和社区团体走过布鲁克林大桥，悼念他，为他的家人呼吁公正，也要求让夜间搭地铁的人更安全。<sup><a href="#source-council">3</a>, <a href="#source-march">4</a></sup>
+            <span lang="en">Liang died from his injuries on December 4. The next day, residents and community groups walked across the Brooklyn Bridge to remember him, call for justice for his family and ask for safer subway journeys.</span></p></li>
+          <li><h3>截至 12 月 10 日 · 案件进展 <small lang="en">As of December 10 · Court proceedings</small></h3>
+            <p>三名未成年人受到指控。17 岁男生被以谋杀罪起诉，案件按成人程序审理。另一名男生案发时 12 岁，其案件由家庭法院处理。15 岁女生在车厢中的行为是控辩争议的焦点，她的律师否认她曾骚扰梁先生。当时案件仍在审理。<sup><a href="#source-train">2</a></sup>
+            <span lang="en">Three minors faced charges. A 17-year-old was indicted for murder in adult court. The other boy, who was 12 at the time, faced proceedings in family court. The parties disputed the 15-year-old girl’s role in the car. Her lawyer denied that she harassed Liang. The cases were pending.</span></p></li>
+        </ol>
+        <section class="adaptation"><h3>关于游戏改编 <small lang="en">About the adaptation</small></h3>
+          <p>现实中，Jacky 没能平安回家。游戏让你从他或同行乘客的视角体验这段归途。护航者、倒计时、角色动作和成功脱险的结局，都来自游戏设计。
+          <span lang="en">In real life, Jacky did not make it home. Here, you can play as Jacky or as a fellow rider who helps him leave the station. The helpers, countdown, character actions and playable escape are fictional.</span></p></section>
+        <h3>资料来源 <small lang="en">Sources · 2026</small></h3>
+        <ol class="sources">
+          <li id="source-family"><a href="https://apnews.com/article/0a49da4e4cb8e9fbaf00aa63b7b6cd45" target="_blank" rel="noopener noreferrer">美联社 · 家属访谈 / AP · Interview with Liang’s cousin</a></li>
+          <li id="source-train"><a href="https://apnews.com/article/0957818169cbb579ef4f7de23dc515ed" target="_blank" rel="noopener noreferrer">美联社 · 事发经过与庭审 / AP · The incident and family court hearing</a></li>
+          <li id="source-council"><a href="https://council.nyc.gov/press/2026/12/04/3409/" target="_blank" rel="noopener noreferrer">纽约市议会议长声明 / NYC Council speaker’s statement</a></li>
+          <li id="source-march"><a href="https://apnews.com/article/16a45ae71f458404233451efbe35f29b" target="_blank" rel="noopener noreferrer">美联社 · 社区游行 / AP · The Brooklyn Bridge march</a></li>
+        </ol>
+        <button id="case-return">返回游戏 <span lang="en">Return to game</span></button>
+      </div>
     </dialog>
   </main>
+  <script>
+// Keys match the short Chinese labels used by the game state.
+const ENGLISH = {
+  "夜班归途":"Night Shift", "人机对战":"Vs CPU", "双人对战":"Local 2P",
+  "护送夜班乘客，或扮演 Jacky 自己脱险":"Help Jacky get home, or play as Jacky.",
+  "选择一名角色，挑战电脑对手":"Pick a fighter and take on the CPU.",
+  "两名玩家共用键盘，展开站台对决":"Share a keyboard for a platform duel.",
+  "选择你的视角":"Choose your perspective", "选择热心乘客":"Choose a fellow rider",
+  "选择你的角色":"Choose your fighter", "热心乘客":"Fellow rider",
+  "挡住追击，护送 Jacky 离站":"Stay with Jacky and reach the exit.",
+  "撑到开门，自己跑向出口":"Hold out, then run for the exit.",
+  "饭盒":"Lunchbox","帆布袋":"Tote bag","相机":"Camera",
+  "小号":"Trumpet","手杖":"Cane","单肩包":"Shoulder bag",
+  "解围时大幅击退周围对手":"Your special pushes nearby opponents far back.",
+  "重击能拉开较大距离":"Heavy attacks make room to move.",
+  "轻击后能快速恢复移动":"Move again quickly after a light attack.",
+  "解围可以覆盖更大范围":"Your special reaches a wider area.",
+  "轻击距离最远":"Your light attack has the longest reach.",
+  "重击的击退效果最强":"Your heavy attack has the strongest knockback.",
+  "未能脱险":"Escape failed","护送成功":"Jacky reached the exit","平安到家":"Home safe",
+  "错过出口":"Time ran out","平局":"Draw","P1 获胜":"Player 1 wins",
+  "CPU 获胜":"CPU wins","P2 获胜":"Player 2 wins","暂停":"Paused",
+  "愿每个夜班人，都能平安回家。":"May everyone working late make it home safely.",
+  "留意身后，按 H 解围后继续向右跑。":"Watch behind you. Press H to make room, then head right.",
+  "留意红色叹号，及时格挡或拉开距离。":"Watch for the red warning. Guard or move away.",
+  "继续游戏":"Resume","重新开始":"Restart","返回主菜单":"Main menu",
+  "从站台重试":"Retry from platform","再来一次":"Play again","更换视角":"Change perspective","重新选人":"Choose fighter",
+  "列车停靠中   ·   乘客上下车   ·   即将转入站台":"Doors open. Riders are boarding and getting off.",
+  "护住身后，陪 Jacky 向右离站  →":"Cover Jacky as you head right together →",
+  "向右跑，进入绿色出口  →":"Head right to the green exit →",
+  "Jacky 落在后面了，回去接应他！":"Jacky is falling behind. Go back for him!",
+  "追击者靠近了   ·   H 解围":"They're closing in. Press H to make room.",
+  "列车减速   ·   即将到站":"The train is slowing. Next stop ahead.",
+  "按回车或轻触画面跳过":"Press Enter or tap to skip.",
+  "F 推开   ·   G 击退   ·   S 格挡   ·   H 解围":"F Push   ·   G Knock back   ·   S Guard   ·   H Make room",
+  "红色叹号   ·   及时按 S 格挡":"Red warning! Press S to guard.",
+  "留在 Jacky 身旁，拦住靠近的人":"Stay beside Jacky and hold off the pursuers.",
+  "车门还没开，保持距离":"Keep your distance until the doors open.",
+  "护住刚下班的 Jacky，撑到车门打开":"Stay with Jacky until the doors open.",
+  "夜班结束   ·   坚持到下一站":"Your shift is over. Hold out until the next stop.",
+  "选择":"Select","确认":"Confirm","返回":"Back","移动":"Move","跳跃":"Jump","格挡":"Guard",
+  "轻击":"Light","重击":"Heavy","特殊技":"Special","已暂停":"Paused",
+  "站台对战":"Platform duel","列车到站":"Train arriving","坚持到车门打开":"Hold out until the doors open",
+  "向右抵达出口":"Reach the exit on the right"
+};
+
+const ROSTER_TEXT = {
+  jacky:["梁杰才","Jacky Liang"],
+  hank:["工人汉克","Hardhat Hank"],
+  connie:["摊主康妮","Cart Connie"],
+  sammy:["旅客萨米","Snap Sammy"],
+  tunes:["地铁乐手","Tunnel Tunes"],
+  scoop:["报贩里韦拉","Scoop Rivera"],
+  rita:["通勤族丽塔","Raincoat Rita"]
+};
+
+const MOVE_TEXT = {
+  hank:["午休","双层饭盒","下班高峰"], connie:["快抛","集市挥击","街头集市"],
+  sammy:["背带轻拍","镜头重击","闪光灯"], tunes:["弱音轻击","铜管强音","即兴独奏"],
+  scoop:["点步","人行横道","绿灯通行"], rita:["侧步","甩包","顺风"]
+};
+
+</script>
   <script>
 /** NYC mosaic fighter roster — props drive every attack. */
 
@@ -682,7 +809,10 @@ const Train = (() => {
     rect(x,y,w,16,ink);rect(x,y,w,1,shine);
     oval(x+9,y+8,6,6,"#f77318");
     ctx.fillStyle="white";ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.fillText("D",x+9,y+11);
-    ctx.textAlign="left";ctx.fillText(caption,x+18,y+11);
+    ctx.textAlign="left";
+    ctx.font="bold 7px sans-serif";
+    ctx.fillText("汉密尔顿堡公园大道站",x+18,y+7);
+    ctx.fillText(caption,x+18,y+14,w-20);
   }
   function windowFrame(brush,x,y,w,h) {
     const {rect:r,poly:p}=brush;
@@ -792,7 +922,7 @@ const Train = (() => {
     for(let x of [166,307])r(x,34,3,20,ink);
     sign(ctx,149,47,"Fort Hamilton Parkway",182);
     r(388,45,67,18,ink);r(389,46,65,16,"#c32f38");
-    ctx.fillStyle="white";ctx.font="bold 12px Arial";ctx.fillText("Exit  →",397,58);
+    ctx.fillStyle="white";ctx.font="bold 10px sans-serif";ctx.fillText("出口 Exit →",393,58);
   });
 
   function door(ctx,cx,open,exterior) {
@@ -1280,14 +1410,18 @@ const Renderer = (() => {
     ["00111001110","01111101111","01111101111","00111001110","00000000000","01111101110","11111110111","11111110111","11111110111"],
   ];
   const captions=["护送夜班乘客，或扮演 Jacky 自己脱险","选择一名角色，挑战电脑对手","两名玩家共用键盘，展开站台对决"];
-  const labels=["工人 Hank","摊主 Connie","旅客 Sammy","乐手 Tunes","报童 Rivera","通勤族 Rita"];
+
   function draw(ctx,g,t){
     const {rect:r,line:l,poly:p,oval:o}=Pixel.pen(ctx);
-    function text(str,x,y,size=10,c=paper,align="center",mono=false){
+    function text(str,x,y,size=10,c=paper,align="center",mono=false,maxWidth=460){
       ctx.fillStyle=c;
       ctx.font=mono?'bold '+size+'px "Courier New", monospace':'bold '+size+'px Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign=align;
-      ctx.fillText(str,x,y);
+      ctx.fillText(str,x,y,maxWidth);
+    }
+    function pair(zh,en,x,y,size=10,enSize=8,color=paper,align="center",width=460){
+      text(zh,x,y,size,color,align,false,width);
+      text(en,x,y+enSize+2,enSize,color,align,false,width);
     }
     function panel(x,y,w,h,active=false){
       r(x-2,y+1,w+4,h+3,ink);r(x+1,y-2,w-2,h+8,ink);
@@ -1308,6 +1442,8 @@ const Renderer = (() => {
     }
     function title(){
       Scenery.title(ctx,t);
+      r(186,106,108,12,"#09091de5");
+      text("纽约地铁格斗",240,115,8,paper);
       sprite("hank",83,239,1,1.57);
       sprite("rita",398,239,-1,1.57,"idle",t+260);
       choices(g).forEach(([x,y,w,h],i)=>{
@@ -1320,37 +1456,51 @@ const Renderer = (() => {
         text(MODE_NAMES[i],x+32,y+18,11,c,"left");
         text(["NIGHT SHIFT","VS CPU","LOCAL 2P"][i],x+w-11,y+17,8,on?"#613611":"#b2accb","right",true);
       });
-      r(121,231,238,19,"#0c0c21d9");
-      text(captions[g.index],240,244,8.5);
+      r(119,229,242,30,"#0c0c21ee");
+      const caption=captions[g.index];
+      pair(caption,ENGLISH[caption],240,242,9,8,paper,"center",230);
     }
     function select(){
       ctx.drawImage(Scenery.skyline,0,0);
       r(0,0,480,270,"#07081bbb");
       const role=g.mode==="role";
-      text("‹  返回",15,21,9,paper,"left");
-      text(role?"D  /  NIGHT SHIFT":MODE_NAMES[g.kind]+"   /   P"+(g.side+1),240,26,10,gold);
-      text(role?"选择你的视角":g.escort?"选择热心乘客":"选择你的角色",240,53,19);
+      text("‹  返回 / Back",10,16,8,paper,"left");
+      const mode=MODE_NAMES[g.kind];
+      text(mode+" · "+ENGLISH[mode]+(role?"":"   /   P"+(g.side+1)),240,15,9,gold);
+      const heading=role?"选择你的视角":g.escort?"选择热心乘客":"选择你的角色";
+      pair(heading,ENGLISH[heading],240,43,17,10);
       choices(g).forEach(([x,y,w,h],i)=>{
         const on=i===g.index,c=on?ink:paper,cx=x+w/2;
         panel(x,y,w,h,on);
-        if(role) {
-          sprite(i?"hank":"jacky",cx,y+84,i?-1:1,.94,i?"idle":"rest");
-          text(i?"热心乘客":"Jacky Liang",cx,y+104,13,c);
-          text(i?"挡住追击，护送 Jacky 离站":"撑到开门，自己跑向出口",cx,y+123,9,c);
-        } else {
-          sprite(FIGHTERS[i].id,cx,y+78,i<3?1:-1,on ? 0.88 : 0.78);
-          text(labels[i],cx,y+98,8.5,c);
+        if(role){
+          sprite(i?"hank":"jacky",cx,y+69,i?-1:1,.79,i?"idle":"rest");
+          const name=i?["热心乘客","Fellow rider"]:ROSTER_TEXT.jacky;
+          pair(name[0],name[1],cx,y+87,12,9,c);
+          const hint=i?"挡住追击，护送 Jacky 离站":"撑到开门，自己跑向出口";
+          pair(hint,ENGLISH[hint],cx,y+118,9,8,c,"center",w-10);
+        }else{
+          const f=FIGHTERS[i],name=ROSTER_TEXT[f.id];
+          sprite(f.id,cx,y+74,i<3?1:-1,on ? 0.83 : 0.76);
+          pair(name[0],name[1],cx,y+89,9,8,c,"center",w-6);
           if(g.side&&g.picks[0]===i){r(x+1,y+1,18,11,ink);text("P1",x+10,y+9,8,gold)}
         }
       });
       if(role){
-        text("取材于 Jacky Liang 案的公开报道。人物动作与脱险结局为游戏改编。",240,245,8.2,slate);
+        r(28,228,424,32,"#09091ded");
+        pair("本关根据公开报道改编，玩家可以改变结局。",
+          "This chapter draws on public reporting. Players can change the outcome.",240,241,9,8,slate);
       }else{
         const f=FIGHTERS[g.index];
-        text(f.name+"   /   "+f.prop,240,209,13,gold);
-        text(g.story?["解围时大幅击退周围对手","重击能拉开较大距离","轻击后能快速恢复移动","解围可以覆盖更大范围","轻击距离最远","重击的击退效果最强"][g.index]:
-          (g.side?"J  ":"F  ")+f.moves.light.name+(g.side?"     K  ":"     G  ")+f.moves.heavy.name+
-          (g.side?"     L  ":"     H  ")+f.moves.special.name,240,234,9);
+        text(f.prop+"  /  "+ENGLISH[f.prop],240,206,12,gold);
+        if(g.story){
+          const tip=["解围时大幅击退周围对手","重击能拉开较大距离","轻击后能快速恢复移动","解围可以覆盖更大范围","轻击距离最远","重击的击退效果最强"][g.index];
+          pair(tip,ENGLISH[tip],240,231,10,9);
+        }else{
+          const bindings=g.side?["J","K","L"]:["F","G","H"];
+          ["light","heavy","special"].forEach((type,i)=>{
+            pair(bindings[i]+" · "+MOVE_TEXT[f.id][i],f.moves[type].name,84+i*156,231,10,9);
+          });
+        }
       }
     }
     function crowd(){
@@ -1384,24 +1534,24 @@ const Renderer = (() => {
     function hud(){
       const out=g.scene==="platform",enemy=g.enemies[0];
       r(0,0,480,36,"#090b21f5");
-      text("P1  "+g.hero.def.name,12,13,9,paper,"left");
+      text("P1  "+ROSTER_TEXT[g.hero.def.id].join(" / "),12,13,9,paper,"left",false,146);
       bar(g.hero,12,18,142,mint);
       r(12,28,142,2,"#393452");r(12,28,142*(1-g.hero.specialCooldown/150),2,gold);
       if(!g.story||g.escort) {
         const b=g.story?g.passenger:enemy;
-        text((g.story?"":g.kind===1?"CPU  ":"P2  ")+b.def.name,468,13,9,paper,"right");
+        text((g.story?"":g.kind===1?"CPU  ":"P2  ")+ROSTER_TEXT[b.def.id].join(" / "),468,13,9,paper,"right",false,146);
         bar(b,326,18,142,g.story?gold:"#ff5b68",true);
         if(!g.story) {
           const n=142*(1-b.specialCooldown/150);
           r(326,28,142,2,"#393452");r(468-n,28,n,2,gold);
         }
       }else{
-        text(out?"02  /  站台":"01  /  车厢",468,15,10,gold,"right");
-        text(out?"FORT HAMILTON PKWY":"D  /  BROOKLYN",468,28,8,slate,"right",true);
+        text(out?"02  站台 / Platform":"01  车厢 / Train",468,15,10,gold,"right");
+        text(out?"汉密尔顿堡 / Fort Hamilton":"布鲁克林 / Brooklyn",468,28,8,slate,"right");
       }
       const tick=g.story?(out?1500:ARRIVAL):3600;
-      text(g.story?(out?"抵达出口":g.nextStop?"列车到站":"距离进站"):"TIME",240,12,8,slate);
-      text(g.nextStop?"开门":String(Math.ceil((tick-g.elapsed)/60)).padStart(2,"0"),240,29,15,gold);
+      text(g.story?(out?"抵达出口 / Reach exit":g.nextStop?"列车到站 / At station":"距离进站 / Next stop"):"时间 / Time",240,12,8,slate);
+      text(g.nextStop?"开门 / Open":String(Math.ceil((tick-g.elapsed)/60)).padStart(2,"0"),240,29,15,gold);
     }
     function fighter(a,marker,color) {
       const id=a.def.id;
@@ -1438,7 +1588,8 @@ const Renderer = (() => {
         for(let d=-1;d<=1;d+=2)l(x,a.y-41,x-a.facing*5,a.y-41+d*16,mint,2);
       }
       if(a===g.hero&&g.story&&a.guard>=98){
-        r(a.x-18,y-17,36,12,ink);text("松开格挡",a.x,y-8,8,gold);
+        const cx=clamp(a.x,33,447);
+        r(cx-32,y-24,64,21,ink);pair("松开格挡","Release guard",cx,y-15,8,7,gold);
       }else if(a.warning){
         o(a.x,y-11,7,7,"#e32a41");text("!",a.x,y-7,12);
       } else if(marker){
@@ -1493,7 +1644,7 @@ const Renderer = (() => {
         let note;
         if(g.nextStop)note="列车停靠中   ·   乘客上下车   ·   即将转入站台";
         else if(out){
-          r(0,245,480,3,ink);r(0,245,480*(g.distance+g.passenger.x)/(SCROLL+429),3,mint);
+          r(0,241,480,3,ink);r(0,241,480*(g.distance+g.passenger.x)/(SCROLL+429),3,mint);
           note=g.escort?"护住身后，陪 Jacky 向右离站  →":"向右跑，进入绿色出口  →";
           if(g.escort&&g.hero.x>g.passenger.x+18)note="Jacky 落在后面了，回去接应他！";
           else if(danger&&!g.hero.specialCooldown)note="追击者靠近了   ·   H 解围";
@@ -1502,16 +1653,18 @@ const Renderer = (() => {
         else if(g.elapsed<265)note="F 推开   ·   G 击退   ·   S 格挡   ·   H 解围";
         else if(danger)note="红色叹号   ·   及时按 S 格挡";
         else note=g.escort?"留在 Jacky 身旁，拦住靠近的人":"车门还没开，保持距离";
-        r(0,248,480,22,"#08091cf5");text(note,240,262,9,danger?gold:paper);
+        r(0,244,480,26,"#08091cf5");
+        pair(note,ENGLISH[note],240,255,9,8,danger?gold:paper);
       }
       if(g.intro>0){
         if(g.story&&g.scene==="car"){
-          r(74,78,332,49,"#09091df2");
-          text("BROOKLYN   /   D TRAIN   /   01",240,95,8,gold,"center",true);
-          text(g.escort?"护住刚下班的 Jacky，撑到车门打开":"夜班结束   ·   坚持到下一站",240,115,12);
+          r(67,74,346,58,"#09091df2");
+          text("布鲁克林 D 线  /  BROOKLYN · D TRAIN",240,88,8,gold);
+          const caption=g.escort?"护住刚下班的 Jacky，撑到车门打开":"夜班结束   ·   坚持到下一站";
+          pair(caption,ENGLISH[caption],240,109,12,9);
         }else{
           r(100,89,280,39,"#09091de8");
-          text(!g.story?"FIGHT !":"02   /   Fort Hamilton Pkwy",240,114,15,gold);
+          pair(g.story?"汉密尔顿堡公园大道站":"开战",g.story?"Fort Hamilton Parkway":"Fight!",240,106,13,10,gold);
         }
       }
       if(g.nextStop&&g.elapsed>ARRIVAL+279){
@@ -1521,12 +1674,16 @@ const Renderer = (() => {
     }
     function modal(){
       r(0,0,480,270,"#070819cc");
-      text(g.paused?"暂停":g.result,240,75,22,gold);
-      text(g.paused?"PAUSED":g.story?(g.won?"愿每个夜班人，都能平安回家。":g.retryStop?"留意身后，按 H 解围后继续向右跑。":"留意红色叹号，及时格挡或拉开距离。"):"ROUND OVER",240,98,9);
+      const heading=g.paused?"暂停":g.result;
+      pair(heading,ENGLISH[heading],240,54,19,12,gold);
+      if(!g.paused){
+        const tip=g.won?"愿每个夜班人，都能平安回家。":g.retryStop?"留意身后，按 H 解围后继续向右跑。":"留意红色叹号，及时格挡或拉开距离。";
+        pair(g.story?tip:"回合结束",g.story?ENGLISH[tip]:"Round over",240,88,9,8);
+      }
       const options=g.paused?["继续游戏","重新开始","返回主菜单"]:[g.retryStop?"从站台重试":"再来一次",g.story?"更换视角":"重新选人","返回主菜单"];
       choices(g).forEach(([x,y,w,h],i)=>{
         panel(x,y,w,h,g.index===i);
-        text(options[i],240,y+18,11,g.index===i?ink:paper);
+        pair(options[i],ENGLISH[options[i]],240,y+12,10,8,g.index===i?ink:paper);
         if(g.index===i)arrow(x-16,y+14);
       });
     }
@@ -1543,6 +1700,7 @@ const Renderer = (() => {
 // Button presses shorter than a simulation tick still reach the next frame.
 function bindControls(game,canvas,sound) {
   const guide=document.getElementById("guide");
+  const caseFile=document.getElementById("case-file");
   const down=new Set(),taps=new Set();
   const keys=[["KeyA","KeyD","KeyW","KeyS","KeyF","KeyG","KeyH"],
               ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","KeyJ","KeyK","KeyL"]];
@@ -1570,8 +1728,13 @@ function bindControls(game,canvas,sound) {
   document.addEventListener("visibilitychange",()=>{if(document.hidden)suspend()});
   const isPlaying=()=>game.mode==="fight"&&!game.paused;
   window.addEventListener("keydown",e=>{
-    if(guide.open||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(guide.open||caseFile.open||e.altKey||e.ctrlKey||e.metaKey)return;
     const code=e.code;
+    if(code==="KeyI"&&!e.repeat){
+      e.preventDefault();
+      openReader(caseFile);
+      return;
+    }
     if(e.target.tagName==="BUTTON"&&["Space","Enter"].includes(code))return;
     if(![...keys[0],...keys[1],"Enter","Space","Escape","KeyP","Digit1","Digit2","Digit3","KeyZ"].includes(code))return;
     e.preventDefault();
@@ -1625,18 +1788,30 @@ function bindControls(game,canvas,sound) {
     btn.addEventListener("contextmenu",e=>e.preventDefault());
   });
   document.getElementById("pause").onclick=back;
-  const help=document.getElementById("help");
-  let resume=false;
-  help.onclick=()=>{
-    resume=isPlaying();suspend();guide.showModal();
-  };
+  let resumeAfterReading=false;
+  function openReader(dialog){
+    resumeAfterReading=isPlaying();
+    suspend();
+    dialog.showModal();
+    dialog.scrollTop=0;
+  }
+  function leaveReader(){
+    if(resumeAfterReading&&game.paused)game.back();
+    resumeAfterReading=false;
+    canvas.focus({preventScroll:true});
+  }
+  document.getElementById("help").onclick=()=>openReader(guide);
+  document.getElementById("case-button").onclick=()=>openReader(caseFile);
   document.getElementById("close").onclick=()=>guide.close();
-  guide.onclose=()=>{if(resume&&game.paused)game.back();canvas.focus({preventScroll:true})};
+  document.getElementById("case-close").onclick=()=>caseFile.close();
+  document.getElementById("case-return").onclick=()=>caseFile.close();
+  guide.onclose=leaveReader;
+  caseFile.onclose=leaveReader;
   const volume=document.getElementById("sound");
   volume.onclick=()=>{
     sound.enabled=!sound.enabled;
     volume.setAttribute("aria-pressed",String(sound.enabled));
-    volume.title=sound.enabled?"关闭音效":"开启音效";
+    volume.title=sound.enabled?"关闭音效 / Mute":"开启音效 / Unmute";
     sound.unlock();sound.play("go");canvas.focus({preventScroll:true});
   };
   const app=document.getElementById("app"),expand=document.getElementById("expand");
@@ -1716,12 +1891,26 @@ function createSound(){
     pause.hidden=!fighting;
     touch.hidden=!fighting||game.kind===2;
     const shortcuts=fighting?combat:game.mode==="role"||game.mode==="select"?[["← →","选择"],...menu.slice(1)]:menu;
-    const current=fighting&&game.kind===2?[["P1","A D 移动 · W S 跳 / 挡 · F G H 攻击"],["P2","← → 移动 · ↑ ↓ 跳 / 挡 · J K L 攻击"]]:shortcuts;
-    keys.innerHTML=current.map(([bind,label])=>"<span>"+bind.split(" ").map(key=>"<kbd>"+key+"</kbd>").join("")+" "+label+"</span>").join("");
-    status.textContent=game.paused?"已暂停":game.mode==="title"?MODE_NAMES[game.index]:
-      game.mode==="role"?["Jacky Liang","热心乘客"][game.index]:
-      game.mode==="select"?FIGHTERS[game.index].name:game.mode==="result"?game.result:
-      !game.story?"站台对战":game.nextStop?"列车到站":game.scene==="car"?"坚持到车门打开":"向右抵达出口";
+    if(fighting&&game.kind===2){
+      keys.innerHTML=["P1 · A/D · W/S · F/G/H","P2 · ←/→ · ↑/↓ · J/K/L"]
+        .map(bind=>"<span><kbd>"+bind+"</kbd></span>").join("")+
+        "<span>移动 · 跳/挡 · 攻击 <small lang='en'>Move · Jump/Guard · Attack</small></span>";
+    }else{
+      keys.innerHTML=shortcuts.map(([bind,label])=>"<span>"+
+        bind.split(" ").map(key=>"<kbd>"+key+"</kbd>").join("")+
+        "<span class='key-label'>"+label+"<small lang='en'>"+ENGLISH[label]+"</small></span></span>").join("");
+    }
+    let label=game.result;
+    if(game.paused)label="已暂停";
+    else if(game.mode==="title")label=MODE_NAMES[game.index];
+    else if(game.mode==="role")label=game.index?"热心乘客":ROSTER_TEXT.jacky.join(" / ");
+    else if(game.mode==="select")label=ROSTER_TEXT[FIGHTERS[game.index].id].join(" / ");
+    else if(game.mode==="fight"){
+      if(!game.story)label="站台对战";
+      else if(game.nextStop)label="列车到站";
+      else label=game.scene==="car"?"坚持到车门打开":"向右抵达出口";
+    }
+    status.textContent=ENGLISH[label]?label+" / "+ENGLISH[label]:label;
   }
   function loop(time){
     accumulator+=Math.min(100,time-(lastTime||time));

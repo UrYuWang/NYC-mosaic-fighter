@@ -64,3 +64,31 @@ small{color:#b8b5cd}
   :is(#app:fullscreen,#app.expanded) #screen{width:min(100vw,calc((100dvh - 66px)*16/9))}
   :is(#app:fullscreen,#app.expanded) #touch{padding-right:72px}
 }
+
+/* Keep both lines legible in the chrome as the canvas changes size. */
+h1 small{margin-left:9px;font:600 12px sans-serif;color:#ccc8d8}
+nav small,.station small,#touch small,#keys small{display:block;font:600 11px/1.15 Arial,sans-serif;color:#c4c0d2}
+nav button span{text-align:left;line-height:1.15}
+#case-button{padding:0 13px;border-color:#685637;color:#ffe2a2}
+#case-button small{color:#e1c99f}
+#keys{gap:7px 13px}
+#keys .key-label{display:inline-block;line-height:1.15}
+#touch button{flex-direction:column}
+dialog{max-height:85dvh;overflow-y:auto;overscroll-behavior:contain}
+dialog p [lang=en]{display:block;color:#d2d0dd;margin-top:4px}
+dialog th small,dialog td small,dialog h3 small{display:block;font:600 12px/1.5 Arial,sans-serif;color:#b5b1c9}
+#case-file{padding:0;width:min(94vw,670px);border-color:#51495c}
+.case-header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#1b1a28;border-bottom:1px solid #494355;padding:16px 25px;z-index:1}
+.case-header h2{font-size:25px;margin:0}.case-header h2 span{font-size:18px;color:var(--text)}
+.edition{margin:0;color:#d7c5a4;font-size:12px}.edition [lang=en]{display:inline;font:12px monospace}
+.case-body{padding:0 25px 22px;font-size:15px}.case-body p{line-height:1.65}
+.case-lead{margin:18px 0}.timeline{list-style:none;padding:0 0 0 15px;margin:22px 0;border-left:2px solid #775d39}
+.timeline li{position:relative;margin-bottom:20px}
+.timeline li::before{content:"";background:var(--gold);width:8px;height:8px;position:absolute;left:-20px;top:9px}
+.case-body h3{font-size:16px;margin:0}.case-body li p{margin:5px 0}
+.case-body a{color:#ffdb89;text-underline-offset:3px}
+.adaptation{border-top:1px solid var(--line);padding-top:15px}
+.sources{padding-left:20px;font-size:13px}.sources li{scroll-margin-top:100px;margin:6px 0}
+#case-return{padding:0 14px;gap:8px;margin-top:15px}
+@media(max-width:650px){header{flex-wrap:wrap}h1 small{display:none}#app{margin-top:8px}nav{margin-left:auto}.case-body{padding:0 16px 16px}.case-header{padding:12px 16px}}
+@media(max-width:410px){header{row-gap:6px}nav{gap:4px}#case-button{padding:0 7px}}

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0a12">
-  <title>NYC Mosaic Fighter · 夜班归途</title>
+  <title>纽约地铁格斗 · 夜班归途 / NYC Mosaic Fighter · Night Shift</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -12,45 +12,82 @@
     <header>
       <h1><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
         <path fill-rule="evenodd" d="M6 1h12v1h3v2h1v13h-2v2h-2v1h2v2h1v1h-4v-1H7v1H3v-1h1v-2h2v-1H4v-2H2V4h1V2h3zM9 3v1h6V3zM5 6v6h6V6zm8 0v6h6V6zM5 14v2h3v-2zm11 0v2h3v-2zM9 19v1h6v-1z"/>
-      </svg>NYC <span>ARCADE</span></h1>
-      <nav aria-label="游戏设置">
-        <button id="pause" hidden title="暂停" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="5"/></svg></button>
-        <button id="help"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 2-2 3-4 2l-3-3H9l-3 3c-2 1-4 0-4-2l1-6c1-4 2-6 5-6Z"/><path d="M6 10h5M8.5 7.5v5M15 11h1m1-3h1"/></svg>操作说明</button>
-        <button id="sound" title="关闭音效" aria-label="音效" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
-        <button id="expand" title="全屏" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      </svg>NYC <span>ARCADE</span><small>纽约街机</small></h1>
+      <nav aria-label="游戏设置 / Game settings">
+        <button id="pause" hidden title="暂停 / Pause" aria-label="暂停 / Pause"><svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="5"/></svg></button>
+        <button id="case-button" aria-haspopup="dialog" aria-controls="case-file" title="事件介绍 / The case (I)"><span>事件介绍<small lang="en">The case</small></span></button>
+        <button id="help" aria-haspopup="dialog" aria-controls="guide"><svg viewBox="0 0 24 24"><path d="M8 5h8c3 0 4 2 5 6l1 6c0 2-2 3-4 2l-3-3H9l-3 3c-2 1-4 0-4-2l1-6c1-4 2-6 5-6Z"/><path d="M6 10h5M8.5 7.5v5M15 11h1m1-3h1"/></svg><span>操作说明<small lang="en">Controls</small></span></button>
+        <button id="sound" title="关闭音效 / Mute" aria-label="音效 / Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+        <button id="expand" title="全屏 / Fullscreen" aria-label="全屏 / Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
       </nav>
     </header>
     <section id="screen">
-      <canvas id="game" width="1440" height="810" tabindex="0" aria-label="NYC Mosaic Fighter。方向键选择，回车确认，Esc 返回。"></canvas>
+      <canvas id="game" width="1440" height="810" tabindex="0" aria-label="NYC Mosaic Fighter。方向键选择，回车确认，Esc 返回。 Arrow keys to select, Enter to confirm, Esc to go back."></canvas>
       <div id="touch" hidden>
-        <div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button><button data-key="KeyW">跳</button></div>
-        <div><button data-key="KeyS">挡</button><button data-key="KeyF">轻</button><button data-key="KeyG">重</button><button data-key="KeyH">技</button></div>
+        <div><button data-key="KeyA" aria-label="向左 / Left">◀</button><button data-key="KeyD" aria-label="向右 / Right">▶</button><button data-key="KeyW">跳<small lang="en">Jump</small></button></div>
+        <div><button data-key="KeyS">挡<small lang="en">Guard</small></button><button data-key="KeyF">轻<small lang="en">Light</small></button><button data-key="KeyG">重<small lang="en">Heavy</small></button><button data-key="KeyH">技<small lang="en">Special</small></button></div>
       </div>
     </section>
     <footer>
       <div id="keys"></div>
-      <div class="station"><b>D</b> Fort Hamilton Pkwy</div>
+      <div class="station"><b>D</b><span>汉密尔顿堡公园大道站<small lang="en">Fort Hamilton Pkwy</small></span></div>
     </footer>
     <div class="sr" id="status" aria-live="polite"></div>
     <dialog id="guide" aria-labelledby="guide-title">
-      <button id="close" aria-label="关闭">×</button>
-      <h2 id="guide-title">操作说明</h2>
+      <button id="close" aria-label="关闭 / Close">×</button>
+      <h2 id="guide-title">操作说明 <small lang="en">Controls</small></h2>
       <table>
-        <thead><tr><th>动作</th><th>玩家 1</th><th>玩家 2</th></tr></thead>
+        <thead><tr><th>动作 <small lang="en">Action</small></th><th>玩家 1 <small lang="en">Player 1</small></th><th>玩家 2 <small lang="en">Player 2</small></th></tr></thead>
         <tbody>
-          <tr><td>左右移动</td><td>A / D</td><td>← / →</td></tr>
-          <tr><td>跳跃 / 格挡</td><td>W / S</td><td>↑ / ↓</td></tr>
-          <tr><td>轻击 / 重击</td><td>F / G</td><td>J / K</td></tr>
-          <tr><td>特殊技</td><td>H</td><td>L</td></tr>
+          <tr><td>左右移动 <small lang="en">Move</small></td><td>A / D</td><td>← / →</td></tr>
+          <tr><td>跳跃 / 格挡 <small lang="en">Jump / Guard</small></td><td>W / S</td><td>↑ / ↓</td></tr>
+          <tr><td>轻击 / 重击 <small lang="en">Light / Heavy</small></td><td>F / G</td><td>J / K</td></tr>
+          <tr><td>特殊技 <small lang="en">Special</small></td><td>H</td><td>L</td></tr>
         </tbody>
       </table>
-      <p>方向键或 A / D 选择，回车确认。按 Esc 暂停或返回。双人对战需共用键盘。</p>
-      <h3>夜班归途</h3>
-      <p>在车厢内坚持 15 秒。红色叹号亮起时，适时格挡能弹开对手。持续格挡约 1.6 秒会失效。黄色细条充满后可释放特殊技。</p>
-      <p>到站后自动下车。沿站台向右跑进绿色出口。扮演热心乘客时，留在 Jacky 附近挡住追击，护送他离站。</p>
-      <small>取材于 2026 年 11 月 25 日纽约 D 线 Jacky Liang 案的公开报道。三名涉案者均为未成年人，相关指控尚待审理。游戏中的动作和结局为改编。</small>
+      <p>方向键或 A / D 选择，回车确认。按 Esc 暂停或返回。双人对战需共用键盘。<span lang="en">Use the arrows or A / D to select and Enter to confirm. Esc pauses or goes back. Local 2P uses a shared keyboard.</span></p>
+      <h3>夜班归途 <small lang="en">Night Shift</small></h3>
+      <p>在车厢内坚持 15 秒。红色叹号亮起时，适时格挡能弹开对手。持续格挡约 1.6 秒会失效。黄色细条充满后可释放特殊技。<span lang="en">Hold out for 15 seconds on the train. Guard when the red warning appears to push an opponent back. Release guard after about 1.6 seconds. Use your special when the yellow meter fills.</span></p>
+      <p>到站后自动下车。沿站台向右跑进绿色出口。扮演热心乘客时，留在 Jacky 附近挡住追击，护送他离站。<span lang="en">You get off automatically at the station. Head right to the green exit. As a fellow rider, stay close to Jacky and hold off the pursuers until he reaches it.</span></p>
+      <p>按 I 阅读事件介绍。<span lang="en">Press I during play to read about the case.</span></p>
+    </dialog>
+    <dialog id="case-file" aria-labelledby="case-title">
+      <div class="case-header">
+        <div>
+          <p class="edition">事件介绍 <span lang="en">/ THE CASE</span></p>
+          <h2 id="case-title">梁杰才 <span lang="en">Jacky Liang</span></h2>
+        </div>
+        <button id="case-close" aria-label="关闭介绍 / Close introduction" autofocus>×</button>
+      </div>
+      <div class="case-body">
+        <p class="case-lead">梁杰才在布鲁克林当厨师，亲友叫他 Jacky。他的表亲吴吉明向美联社回忆，两人一起卖过肠粉，梦想有一天能合开一家餐馆。<sup><a href="#source-family">1</a></sup>
+          <span lang="en">Jie Cai “Jacky” Liang worked as a cook in Brooklyn. His cousin Jiming Wu told the Associated Press they had sold rice noodle rolls together and hoped to open a restaurant of their own.</span></p>
+        <ol class="timeline">
+          <li><h3>2026 年 11 月 25 日 · 下班回家 <small lang="en">November 25, 2026 · The ride home</small></h3>
+            <p>感恩节前夜，42 岁的梁杰才下班后搭乘 D 线地铁。车厢里发生冲突。他在汉密尔顿堡公园大道站下车后，两名少年被指追上站台并殴打他。他受重伤后被送医。<sup><a href="#source-train">2</a></sup>
+            <span lang="en">On Thanksgiving Eve, Liang, 42, took the D train home after work. A confrontation began in the car. Two boys are accused of following him onto the Fort Hamilton Parkway platform and beating him. He was hospitalized with severe injuries.</span></p></li>
+          <li><h3>12 月 4–5 日 · 家属与社区 <small lang="en">December 4–5 · Family and community</small></h3>
+            <p>12 月 4 日，梁杰才因伤去世。次日，居民和社区团体走过布鲁克林大桥，悼念他，为他的家人呼吁公正，也要求让夜间搭地铁的人更安全。<sup><a href="#source-council">3</a>, <a href="#source-march">4</a></sup>
+            <span lang="en">Liang died from his injuries on December 4. The next day, residents and community groups walked across the Brooklyn Bridge to remember him, call for justice for his family and ask for safer subway journeys.</span></p></li>
+          <li><h3>截至 12 月 10 日 · 案件进展 <small lang="en">As of December 10 · Court proceedings</small></h3>
+            <p>三名未成年人受到指控。17 岁男生被以谋杀罪起诉，案件按成人程序审理。另一名男生案发时 12 岁，其案件由家庭法院处理。15 岁女生在车厢中的行为是控辩争议的焦点，她的律师否认她曾骚扰梁先生。当时案件仍在审理。<sup><a href="#source-train">2</a></sup>
+            <span lang="en">Three minors faced charges. A 17-year-old was indicted for murder in adult court. The other boy, who was 12 at the time, faced proceedings in family court. The parties disputed the 15-year-old girl’s role in the car. Her lawyer denied that she harassed Liang. The cases were pending.</span></p></li>
+        </ol>
+        <section class="adaptation"><h3>关于游戏改编 <small lang="en">About the adaptation</small></h3>
+          <p>现实中，Jacky 没能平安回家。游戏让你从他或同行乘客的视角体验这段归途。护航者、倒计时、角色动作和成功脱险的结局，都来自游戏设计。
+          <span lang="en">In real life, Jacky did not make it home. Here, you can play as Jacky or as a fellow rider who helps him leave the station. The helpers, countdown, character actions and playable escape are fictional.</span></p></section>
+        <h3>资料来源 <small lang="en">Sources · 2026</small></h3>
+        <ol class="sources">
+          <li id="source-family"><a href="https://apnews.com/article/0a49da4e4cb8e9fbaf00aa63b7b6cd45" target="_blank" rel="noopener noreferrer">美联社 · 家属访谈 / AP · Interview with Liang’s cousin</a></li>
+          <li id="source-train"><a href="https://apnews.com/article/0957818169cbb579ef4f7de23dc515ed" target="_blank" rel="noopener noreferrer">美联社 · 事发经过与庭审 / AP · The incident and family court hearing</a></li>
+          <li id="source-council"><a href="https://council.nyc.gov/press/2026/12/04/3409/" target="_blank" rel="noopener noreferrer">纽约市议会议长声明 / NYC Council speaker’s statement</a></li>
+          <li id="source-march"><a href="https://apnews.com/article/16a45ae71f458404233451efbe35f29b" target="_blank" rel="noopener noreferrer">美联社 · 社区游行 / AP · The Brooklyn Bridge march</a></li>
+        </ol>
+        <button id="case-return">返回游戏 <span lang="en">Return to game</span></button>
+      </div>
     </dialog>
   </main>
+  <script src="js/captions.js"></script>
   <script src="js/fighters.js"></script>
   <script src="js/ai.js"></script>
   <script src="js/mosaic.js"></script>

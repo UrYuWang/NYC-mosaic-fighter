@@ -6,7 +6,10 @@ const Train = (() => {
     rect(x,y,w,16,ink);rect(x,y,w,1,shine);
     oval(x+9,y+8,6,6,"#f77318");
     ctx.fillStyle="white";ctx.font="bold 9px Arial";ctx.textAlign="center";ctx.fillText("D",x+9,y+11);
-    ctx.textAlign="left";ctx.fillText(caption,x+18,y+11);
+    ctx.textAlign="left";
+    ctx.font="bold 7px sans-serif";
+    ctx.fillText("汉密尔顿堡公园大道站",x+18,y+7);
+    ctx.fillText(caption,x+18,y+14,w-20);
   }
   function windowFrame(brush,x,y,w,h) {
     const {rect:r,poly:p}=brush;
@@ -116,7 +119,7 @@ const Train = (() => {
     for(let x of [166,307])r(x,34,3,20,ink);
     sign(ctx,149,47,"Fort Hamilton Parkway",182);
     r(388,45,67,18,ink);r(389,46,65,16,"#c32f38");
-    ctx.fillStyle="white";ctx.font="bold 12px Arial";ctx.fillText("Exit  →",397,58);
+    ctx.fillStyle="white";ctx.font="bold 10px sans-serif";ctx.fillText("出口 Exit →",393,58);
   });
 
   function door(ctx,cx,open,exterior) {

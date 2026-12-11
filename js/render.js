@@ -16,14 +16,18 @@ const Renderer = (() => {
     ["00111001110","01111101111","01111101111","00111001110","00000000000","01111101110","11111110111","11111110111","11111110111"],
   ];
   const captions=["护送夜班乘客，或扮演 Jacky 自己脱险","选择一名角色，挑战电脑对手","两名玩家共用键盘，展开站台对决"];
-  const labels=["工人 Hank","摊主 Connie","旅客 Sammy","乐手 Tunes","报童 Rivera","通勤族 Rita"];
+
   function draw(ctx,g,t){
     const {rect:r,line:l,poly:p,oval:o}=Pixel.pen(ctx);
-    function text(str,x,y,size=10,c=paper,align="center",mono=false){
+    function text(str,x,y,size=10,c=paper,align="center",mono=false,maxWidth=460){
       ctx.fillStyle=c;
       ctx.font=mono?'bold '+size+'px "Courier New", monospace':'bold '+size+'px Arial, "PingFang SC", "Microsoft YaHei", sans-serif';
       ctx.textAlign=align;
-      ctx.fillText(str,x,y);
+      ctx.fillText(str,x,y,maxWidth);
+    }
+    function pair(zh,en,x,y,size=10,enSize=8,color=paper,align="center",width=460){
+      text(zh,x,y,size,color,align,false,width);
+      text(en,x,y+enSize+2,enSize,color,align,false,width);
     }
     function panel(x,y,w,h,active=false){
       r(x-2,y+1,w+4,h+3,ink);r(x+1,y-2,w-2,h+8,ink);
@@ -44,6 +48,8 @@ const Renderer = (() => {
     }
     function title(){
       Scenery.title(ctx,t);
+      r(186,106,108,12,"#09091de5");
+      text("纽约地铁格斗",240,115,8,paper);
       sprite("hank",83,239,1,1.57);
       sprite("rita",398,239,-1,1.57,"idle",t+260);
       choices(g).forEach(([x,y,w,h],i)=>{
@@ -56,37 +62,51 @@ const Renderer = (() => {
         text(MODE_NAMES[i],x+32,y+18,11,c,"left");
         text(["NIGHT SHIFT","VS CPU","LOCAL 2P"][i],x+w-11,y+17,8,on?"#613611":"#b2accb","right",true);
       });
-      r(121,231,238,19,"#0c0c21d9");
-      text(captions[g.index],240,244,8.5);
+      r(119,229,242,30,"#0c0c21ee");
+      const caption=captions[g.index];
+      pair(caption,ENGLISH[caption],240,242,9,8,paper,"center",230);
     }
     function select(){
       ctx.drawImage(Scenery.skyline,0,0);
       r(0,0,480,270,"#07081bbb");
       const role=g.mode==="role";
-      text("‹  返回",15,21,9,paper,"left");
-      text(role?"D  /  NIGHT SHIFT":MODE_NAMES[g.kind]+"   /   P"+(g.side+1),240,26,10,gold);
-      text(role?"选择你的视角":g.escort?"选择热心乘客":"选择你的角色",240,53,19);
+      text("‹  返回 / Back",10,16,8,paper,"left");
+      const mode=MODE_NAMES[g.kind];
+      text(mode+" · "+ENGLISH[mode]+(role?"":"   /   P"+(g.side+1)),240,15,9,gold);
+      const heading=role?"选择你的视角":g.escort?"选择热心乘客":"选择你的角色";
+      pair(heading,ENGLISH[heading],240,43,17,10);
       choices(g).forEach(([x,y,w,h],i)=>{
         const on=i===g.index,c=on?ink:paper,cx=x+w/2;
         panel(x,y,w,h,on);
-        if(role) {
-          sprite(i?"hank":"jacky",cx,y+84,i?-1:1,.94,i?"idle":"rest");
-          text(i?"热心乘客":"Jacky Liang",cx,y+104,13,c);
-          text(i?"挡住追击，护送 Jacky 离站":"撑到开门，自己跑向出口",cx,y+123,9,c);
-        } else {
-          sprite(FIGHTERS[i].id,cx,y+78,i<3?1:-1,on ? 0.88 : 0.78);
-          text(labels[i],cx,y+98,8.5,c);
+        if(role){
+          sprite(i?"hank":"jacky",cx,y+69,i?-1:1,.79,i?"idle":"rest");
+          const name=i?["热心乘客","Fellow rider"]:ROSTER_TEXT.jacky;
+          pair(name[0],name[1],cx,y+87,12,9,c);
+          const hint=i?"挡住追击，护送 Jacky 离站":"撑到开门，自己跑向出口";
+          pair(hint,ENGLISH[hint],cx,y+118,9,8,c,"center",w-10);
+        }else{
+          const f=FIGHTERS[i],name=ROSTER_TEXT[f.id];
+          sprite(f.id,cx,y+74,i<3?1:-1,on ? 0.83 : 0.76);
+          pair(name[0],name[1],cx,y+89,9,8,c,"center",w-6);
           if(g.side&&g.picks[0]===i){r(x+1,y+1,18,11,ink);text("P1",x+10,y+9,8,gold)}
         }
       });
       if(role){
-        text("取材于 Jacky Liang 案的公开报道。人物动作与脱险结局为游戏改编。",240,245,8.2,slate);
+        r(28,228,424,32,"#09091ded");
+        pair("本关根据公开报道改编，玩家可以改变结局。",
+          "This chapter draws on public reporting. Players can change the outcome.",240,241,9,8,slate);
       }else{
         const f=FIGHTERS[g.index];
-        text(f.name+"   /   "+f.prop,240,209,13,gold);
-        text(g.story?["解围时大幅击退周围对手","重击能拉开较大距离","轻击后能快速恢复移动","解围可以覆盖更大范围","轻击距离最远","重击的击退效果最强"][g.index]:
-          (g.side?"J  ":"F  ")+f.moves.light.name+(g.side?"     K  ":"     G  ")+f.moves.heavy.name+
-          (g.side?"     L  ":"     H  ")+f.moves.special.name,240,234,9);
+        text(f.prop+"  /  "+ENGLISH[f.prop],240,206,12,gold);
+        if(g.story){
+          const tip=["解围时大幅击退周围对手","重击能拉开较大距离","轻击后能快速恢复移动","解围可以覆盖更大范围","轻击距离最远","重击的击退效果最强"][g.index];
+          pair(tip,ENGLISH[tip],240,231,10,9);
+        }else{
+          const bindings=g.side?["J","K","L"]:["F","G","H"];
+          ["light","heavy","special"].forEach((type,i)=>{
+            pair(bindings[i]+" · "+MOVE_TEXT[f.id][i],f.moves[type].name,84+i*156,231,10,9);
+          });
+        }
       }
     }
     function crowd(){
@@ -120,24 +140,24 @@ const Renderer = (() => {
     function hud(){
       const out=g.scene==="platform",enemy=g.enemies[0];
       r(0,0,480,36,"#090b21f5");
-      text("P1  "+g.hero.def.name,12,13,9,paper,"left");
+      text("P1  "+ROSTER_TEXT[g.hero.def.id].join(" / "),12,13,9,paper,"left",false,146);
       bar(g.hero,12,18,142,mint);
       r(12,28,142,2,"#393452");r(12,28,142*(1-g.hero.specialCooldown/150),2,gold);
       if(!g.story||g.escort) {
         const b=g.story?g.passenger:enemy;
-        text((g.story?"":g.kind===1?"CPU  ":"P2  ")+b.def.name,468,13,9,paper,"right");
+        text((g.story?"":g.kind===1?"CPU  ":"P2  ")+ROSTER_TEXT[b.def.id].join(" / "),468,13,9,paper,"right",false,146);
         bar(b,326,18,142,g.story?gold:"#ff5b68",true);
         if(!g.story) {
           const n=142*(1-b.specialCooldown/150);
           r(326,28,142,2,"#393452");r(468-n,28,n,2,gold);
         }
       }else{
-        text(out?"02  /  站台":"01  /  车厢",468,15,10,gold,"right");
-        text(out?"FORT HAMILTON PKWY":"D  /  BROOKLYN",468,28,8,slate,"right",true);
+        text(out?"02  站台 / Platform":"01  车厢 / Train",468,15,10,gold,"right");
+        text(out?"汉密尔顿堡 / Fort Hamilton":"布鲁克林 / Brooklyn",468,28,8,slate,"right");
       }
       const tick=g.story?(out?1500:ARRIVAL):3600;
-      text(g.story?(out?"抵达出口":g.nextStop?"列车到站":"距离进站"):"TIME",240,12,8,slate);
-      text(g.nextStop?"开门":String(Math.ceil((tick-g.elapsed)/60)).padStart(2,"0"),240,29,15,gold);
+      text(g.story?(out?"抵达出口 / Reach exit":g.nextStop?"列车到站 / At station":"距离进站 / Next stop"):"时间 / Time",240,12,8,slate);
+      text(g.nextStop?"开门 / Open":String(Math.ceil((tick-g.elapsed)/60)).padStart(2,"0"),240,29,15,gold);
     }
     function fighter(a,marker,color) {
       const id=a.def.id;
@@ -174,7 +194,8 @@ const Renderer = (() => {
         for(let d=-1;d<=1;d+=2)l(x,a.y-41,x-a.facing*5,a.y-41+d*16,mint,2);
       }
       if(a===g.hero&&g.story&&a.guard>=98){
-        r(a.x-18,y-17,36,12,ink);text("松开格挡",a.x,y-8,8,gold);
+        const cx=clamp(a.x,33,447);
+        r(cx-32,y-24,64,21,ink);pair("松开格挡","Release guard",cx,y-15,8,7,gold);
       }else if(a.warning){
         o(a.x,y-11,7,7,"#e32a41");text("!",a.x,y-7,12);
       } else if(marker){
@@ -229,7 +250,7 @@ const Renderer = (() => {
         let note;
         if(g.nextStop)note="列车停靠中   ·   乘客上下车   ·   即将转入站台";
         else if(out){
-          r(0,245,480,3,ink);r(0,245,480*(g.distance+g.passenger.x)/(SCROLL+429),3,mint);
+          r(0,241,480,3,ink);r(0,241,480*(g.distance+g.passenger.x)/(SCROLL+429),3,mint);
           note=g.escort?"护住身后，陪 Jacky 向右离站  →":"向右跑，进入绿色出口  →";
           if(g.escort&&g.hero.x>g.passenger.x+18)note="Jacky 落在后面了，回去接应他！";
           else if(danger&&!g.hero.specialCooldown)note="追击者靠近了   ·   H 解围";
@@ -238,16 +259,18 @@ const Renderer = (() => {
         else if(g.elapsed<265)note="F 推开   ·   G 击退   ·   S 格挡   ·   H 解围";
         else if(danger)note="红色叹号   ·   及时按 S 格挡";
         else note=g.escort?"留在 Jacky 身旁，拦住靠近的人":"车门还没开，保持距离";
-        r(0,248,480,22,"#08091cf5");text(note,240,262,9,danger?gold:paper);
+        r(0,244,480,26,"#08091cf5");
+        pair(note,ENGLISH[note],240,255,9,8,danger?gold:paper);
       }
       if(g.intro>0){
         if(g.story&&g.scene==="car"){
-          r(74,78,332,49,"#09091df2");
-          text("BROOKLYN   /   D TRAIN   /   01",240,95,8,gold,"center",true);
-          text(g.escort?"护住刚下班的 Jacky，撑到车门打开":"夜班结束   ·   坚持到下一站",240,115,12);
+          r(67,74,346,58,"#09091df2");
+          text("布鲁克林 D 线  /  BROOKLYN · D TRAIN",240,88,8,gold);
+          const caption=g.escort?"护住刚下班的 Jacky，撑到车门打开":"夜班结束   ·   坚持到下一站";
+          pair(caption,ENGLISH[caption],240,109,12,9);
         }else{
           r(100,89,280,39,"#09091de8");
-          text(!g.story?"FIGHT !":"02   /   Fort Hamilton Pkwy",240,114,15,gold);
+          pair(g.story?"汉密尔顿堡公园大道站":"开战",g.story?"Fort Hamilton Parkway":"Fight!",240,106,13,10,gold);
         }
       }
       if(g.nextStop&&g.elapsed>ARRIVAL+279){
@@ -257,12 +280,16 @@ const Renderer = (() => {
     }
     function modal(){
       r(0,0,480,270,"#070819cc");
-      text(g.paused?"暂停":g.result,240,75,22,gold);
-      text(g.paused?"PAUSED":g.story?(g.won?"愿每个夜班人，都能平安回家。":g.retryStop?"留意身后，按 H 解围后继续向右跑。":"留意红色叹号，及时格挡或拉开距离。"):"ROUND OVER",240,98,9);
+      const heading=g.paused?"暂停":g.result;
+      pair(heading,ENGLISH[heading],240,54,19,12,gold);
+      if(!g.paused){
+        const tip=g.won?"愿每个夜班人，都能平安回家。":g.retryStop?"留意身后，按 H 解围后继续向右跑。":"留意红色叹号，及时格挡或拉开距离。";
+        pair(g.story?tip:"回合结束",g.story?ENGLISH[tip]:"Round over",240,88,9,8);
+      }
       const options=g.paused?["继续游戏","重新开始","返回主菜单"]:[g.retryStop?"从站台重试":"再来一次",g.story?"更换视角":"重新选人","返回主菜单"];
       choices(g).forEach(([x,y,w,h],i)=>{
         panel(x,y,w,h,g.index===i);
-        text(options[i],240,y+18,11,g.index===i?ink:paper);
+        pair(options[i],ENGLISH[options[i]],240,y+12,10,8,g.index===i?ink:paper);
         if(g.index===i)arrow(x-16,y+14);
       });
     }
